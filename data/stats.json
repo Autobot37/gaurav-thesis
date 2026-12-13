@@ -1,0 +1,67 @@
+{
+ "seed": 42,
+ "per_source_found_kept": {
+  "JEE Advanced": [
+   95,
+   95
+  ],
+  "JEE Main": [
+   600,
+   600
+  ],
+  "UPSC GS-I": [
+   1002,
+   1001
+  ]
+ },
+ "after_dedup": 1680,
+ "per_exam": {
+  "JEE Advanced": 93,
+  "JEE Main": 589,
+  "UPSC GS-I": 998
+ },
+ "per_exam_subject": {
+  "JEE Advanced|Physics": 23,
+  "JEE Advanced|Chemistry": 25,
+  "JEE Advanced|Mathematics": 45,
+  "JEE Main|Chemistry": 194,
+  "JEE Main|Mathematics": 200,
+  "JEE Main|Physics": 195,
+  "UPSC GS-I|Polity and Governance": 161,
+  "UPSC GS-I|Ancient History": 36,
+  "UPSC GS-I|Current Affairs": 135,
+  "UPSC GS-I|Environment and Ecology": 153,
+  "UPSC GS-I|Science and Technology": 127,
+  "UPSC GS-I|Economy": 155,
+  "UPSC GS-I|Art and Culture": 41,
+  "UPSC GS-I|Modern History": 62,
+  "UPSC GS-I|Geography": 100,
+  "UPSC GS-I|Medieval History": 24,
+  "UPSC GS-I|General Knowledge": 4
+ },
+ "answer_letter_dist": {
+  "JEE Advanced": {
+   "B": 21,
+   "D": 10,
+   "C": 29,
+   "A": 33
+  },
+  "JEE Main": {
+   "D": 155,
+   "C": 153,
+   "B": 148,
+   "A": 133
+  },
+  "UPSC GS-I": {
+   "D": 228,
+   "C": 247,
+   "A": 246,
+   "B": 277
+  }
+ },
+ "fresh": 200,
+ "split": {
+  "calib": 839,
+  "test": 841
+ }
+}

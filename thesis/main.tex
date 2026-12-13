@@ -1,0 +1,177 @@
+\documentclass[12pt, a4paper, oneside]{Thesis}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{bm}
+\usepackage{mathtools}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+\graphicspath{{Pictures/}{figures/}}
+\hypersetup{urlcolor=black, colorlinks=false, pdfborder={0 0 0}}
+
+% ---------------------------------------------------------------- theorem environments and notation
+% theorem, lemma, proposition, corollary, definition, remark, example come from Thesis.cls
+\theoremstyle{definition}
+\newtheorem{assumption}[theorem]{Assumption}
+
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\pv}{\bm{p}}
+\newcommand{\zv}{\bm{z}}
+\newcommand{\yhat}{\hat{y}}
+\newcommand{\conf}{\hat{c}}
+\newcommand{\Simplex}{\Delta^{K-1}}
+\newcommand{\ECE}{\mathrm{ECE}}
+\newcommand{\NLL}{\mathrm{NLL}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\inputtable}[1]{\input{tables/#1}}
+
+% ---------------------------------------------------------------- two-supervisor certificate (same layout as Thesis.cls)
+\renewenvironment{certificate}
+{
+  \btypeout{Certificate Page}
+  \thispagestyle{plain}
+\begin{center}
+\begin{spacing}{1}\bfseries\large{\DEPTNAME\par
+\UNIVNAME\par
+\MakeUppercase{\placeln}\par}
+\end{spacing}
+\vspace{0.8cm}
+\includegraphics[height=125bp]{logo.jpeg}\par
+\vspace{0.5cm}
+\textit{\textbf {\large{CERTIFICATE}}}\par
+\end{center}
+
+This is to certify that the project report entitled \enquote{\textbf{\ttitle}} submitted by \textbf{\authornames} (Roll No.\ \rollnumber) to {\univname} towards partial fulfilment of requirements for the award of the degree of {\degreename} in {\degreenamemajor} is a record of bona fide work carried out by the candidate under our supervision and guidance during \semsubs.
+
+\vfill
+\noindent
+\begin{minipage}[t]{0.47\textwidth}\centering
+\rule{0.8\textwidth}{0.4pt}\\
+Dr.\ Moitri Sen\\ (Supervisor)\\ \deptname\\ \univname
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}\centering
+\rule{0.8\textwidth}{0.4pt}\\
+Dr.\ Bhanuman Barman\\ (Supervisor)\\ \deptname\\ \univname
+\end{minipage}
+
+\vspace{1cm}
+\noindent Date: \datesign \hfill Place: \placesh
+\vfil\null
+\cleardoublepage
+}
+{}
+
+% ---------------------------------------------------------------- metadata
+\thesistitle{Calibrated Abstention: Evaluating an AI Decision Model under Negative Marking in Indian Competitive Examinations}
+\supervisor{Dr.\ Moitri Sen \\ and \\ Dr.\ Bhanuman Barman}
+\degree{Bachelor of Technology}
+\degreemajor{Mathematics and Computing Technology}
+\authors{Gaurav Kumar}
+\rollno{2253012}
+\university{National Institute of Technology Patna}
+\department{Department of Mathematics}
+\depsite{http://www.nitp.ac.in}
+\DEPARTMENT{DEPARTMENT OF MATHEMATICS}
+\UNIVERSITY{NATIONAL INSTITUTE OF TECHNOLOGY PATNA}
+\unisite{http://www.nitp.ac.in}
+\placeshrt{Patna}
+\placelng{Patna - 800005, India}
+\datesub{December 2026}
+\datesig{\rule{3cm}{0.4pt}}
+\semsub{Autumn Semester, 2026-27}
+\keywords{calibration, selective prediction, conformal prediction, negative marking, decision models}
+\coursecd{B.Tech.\ Project\ }
+
+\title{\ttitle}
+\begin{document}
+
+\frontmatter
+\setstretch{1.6}
+\fancyhead{}
+\rhead{\thepage}
+\lhead{}
+\newcommand{\HRule}{\rule{\linewidth}{0.5mm}}
+\hypersetup{pdftitle={\ttitle}}
+\hypersetup{pdfsubject=\subjectname}
+\hypersetup{pdfauthor=\authornames}
+\hypersetup{pdfkeywords=\keywordnames}
+
+\maketitle
+\clearpage
+
+\Declaration{}
+\addtotoc{Certificate}
+\certificate{\addtocontents{toc}{}}
+\clearpage
+
+\addtotoc{Abstract}
+\abstract{\addtocontents{toc}{}
+\input{Chapters/Abstract}
+}
+\clearpage
+
+\setstretch{1.3}
+\acknowledgements{\addtocontents{toc}{}
+I am grateful to my supervisors, Dr.\ Moitri Sen and Dr.\ Bhanuman Barman, for their guidance, patience and careful reading of this work. I thank the Department of Mathematics, National Institute of Technology Patna, for its support. I also thank the authors and maintainers of the open datasets and the open-weight model used here: JEEBench, the JEE Main question collection on Hugging Face, the Bhavishya UPSC Prelims archive, and the Decider-2B model and its inference library. Finally, I thank my family and friends for their constant encouragement.
+}
+\clearpage
+
+\setcounter{tocdepth}{1}
+\pagestyle{fancy}
+\lhead{\emph{Contents}}
+\tableofcontents
+\lhead{\emph{List of Figures}}
+\listoffigures
+\lhead{\emph{List of Tables}}
+\listoftables
+
+\clearpage
+\setstretch{1.5}
+\lhead{\emph{Abbreviations}}
+\listofsymbols{ll}
+{
+\textbf{CI} & \textbf{C}onfidence \textbf{I}nterval \\
+\textbf{ECE} & \textbf{E}xpected \textbf{C}alibration \textbf{E}rror \\
+\textbf{GS-I} & \textbf{G}eneral \textbf{S}tudies Paper \textbf{I} (UPSC Prelims) \\
+\textbf{JEE} & \textbf{J}oint \textbf{E}ntrance \textbf{E}xamination \\
+\textbf{LLM} & \textbf{L}arge \textbf{L}anguage \textbf{M}odel \\
+\textbf{MCQ} & \textbf{M}ultiple-\textbf{C}hoice \textbf{Q}uestion \\
+\textbf{NLL} & \textbf{N}egative \textbf{L}og-\textbf{L}ikelihood \\
+\textbf{UPSC} & \textbf{U}nion \textbf{P}ublic \textbf{S}ervice \textbf{C}ommission
+}
+
+\mainmatter
+\pagestyle{fancy}
+
+\input{Chapters/Chapter1}
+\input{Chapters/Chapter2}
+\input{Chapters/Chapter3}
+\input{Chapters/Chapter4}
+\input{Chapters/Chapter5}
+\input{Chapters/Chapter6}
+
+\backmatter
+\label{Bibliography}
+\lhead{\emph{Bibliography}}
+\bibliographystyle{unsrtnat}
+\bibliography{Bibliography}
+
+\end{document}

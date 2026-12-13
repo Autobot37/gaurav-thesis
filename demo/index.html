@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attempt or skip? A calibrated AI under negative marking</title>
+<style>
+:root{--ink:#191919;--ink2:#4a4f5a;--muted:#6b7280;--line:#e3e7ee;--soft:#f5f7fb;--navy:#14213d;--blue:#257de0;--orange:#f47230;--green:#00a383;--red:#d1453b}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+header{padding:40px 0 18px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px;color:var(--navy)}
+.sub{color:var(--ink2);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;color:var(--ink2)}
+.chip:hover,.chip.on{border-color:var(--blue);color:var(--blue);background:#eef5fd}
+.hint{font-size:13px;color:var(--muted);margin:0 0 14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px;margin:14px 0;background:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>label{flex:1;min-width:200px}
+label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:10px}
+select,textarea,input[type=text]{width:100%;font:inherit;font-size:15px;padding:9px 11px;border:1px solid #cfd6e1;border-radius:8px;margin-top:4px;background:#fff;color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+select:focus,textarea:focus,input:focus{outline:2px solid #bcd7f7;border-color:var(--blue)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.opt{display:flex;align-items:center;gap:8px}
+.opt b{width:22px;color:var(--navy)}
+.opt input{margin-top:0}
+button.go{margin-top:14px;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer}
+button.go:disabled{opacity:.55;cursor:wait}
+.status{font-size:14px;color:var(--muted);margin-left:12px}
+.src{font-size:13px;color:var(--muted);margin:0 0 12px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:28px 1fr 58px;align-items:center;gap:10px}
+.bar .lab{font-weight:700;color:var(--navy)}
+.bar .track{position:relative;height:30px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:#a9c8ef}
+.bar.top .fill{background:var(--blue)}
+.bar .txt{position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;right:8px}
+.bar .pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar .tick{position:absolute;top:0;bottom:0;border-left:2px dashed var(--orange)}
+.bar .mark{font-size:12px;font-weight:700;color:var(--green);margin-left:6px}
+.legend{font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;border-top:2px dashed var(--orange);vertical-align:middle;margin-right:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.tile{background:var(--soft);border-radius:10px;padding:12px}
+.tile .v{font-size:24px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px;color:var(--muted)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:700;font-size:17px}
+.verdict.go{background:#e1f6f0;color:#0b6b55}
+.verdict.skip{background:#fdece4;color:#9a3d12}
+.set{margin-top:12px;font-size:15px}
+.set span.pill{display:inline-block;background:#eef5fd;color:#1b5fae;border-radius:6px;padding:1px 8px;margin-right:4px;font-weight:700}
+h2{font-size:18px;color:var(--navy);margin:0 0 10px}
+.interp ul{margin:0;padding-left:20px}
+.interp li{margin:8px 0}
+.interp .k{font-weight:600}
+.outcome{border-radius:10px;padding:10px 14px;margin-top:4px;font-weight:600}
+.outcome.right{background:#e1f6f0;color:#0b6b55}
+.outcome.wrong{background:#fdecea;color:#9b2c24}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--blue);font-weight:600}
+footer{color:var(--muted);font-size:13px;padding:24px 0 50px}
+footer a{color:var(--blue)}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+@media(max-width:600px){.opts{grid-template-columns:1fr}.tiles{grid-template-columns:1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+  <h1>Attempt or skip?</h1>
+  <p class="sub">Give an AI decision model an exam question. It returns a probability for each option, and the demo explains what that means under JEE and UPSC negative marking.</p>
+</header>
+
+<div class="chips" id="chips"></div>
+<p class="hint">Examples come from the thesis test set, with the results from the thesis run. Edit anything, or write your own question, to run the model live.</p>
+
+<section class="card">
+  <div class="row">
+    <label>Exam (sets the marking scheme)
+      <select id="exam">
+        <option value="JEE Main">JEE Main (+4 / −1)</option>
+        <option value="JEE Advanced">JEE Advanced (+3 / −1)</option>
+        <option value="UPSC GS-I">UPSC Prelims GS-I (+2 / −⅔)</option>
+      </select>
+    </label>
+    <label>Marking
+      <select id="scheme">
+        <option value="real">Official scheme of that exam</option>
+        <option value="harsh">Harsh: +1 / −1 (what if?)</option>
+      </select>
+    </label>
+  </div>
+  <label>Question
+    <textarea id="q" placeholder="Type a multiple-choice question…"></textarea>
+  </label>
+  <div class="opts" id="opts"></div>
+  <button class="go" id="go">Ask the model</button><span class="status" id="status"></span>
+  <div class="err" id="err"></div>
+</section>
+
+<section class="card" id="result" hidden>
+  <p class="src" id="src"></p>
+  <div class="bars" id="bars"></div>
+  <div class="legend"><i></i>skip threshold τ: the top option must pass this line to be worth attempting</div>
+  <div class="tiles">
+    <div class="tile"><div class="v" id="tConf"></div><div class="l">Confidence (top option)</div></div>
+    <div class="tile"><div class="v" id="tTau"></div><div class="l">Skip threshold τ = b/(a+b)</div></div>
+    <div class="tile"><div class="v" id="tEv"></div><div class="l">Expected marks if attempted</div></div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+  <div class="set" id="set"></div>
+</section>
+
+<section class="card interp" id="interp" hidden>
+  <h2>What this says</h2>
+  <div id="outcome"></div>
+  <ul id="lines"></ul>
+  <details><summary>How is this computed?</summary>
+    <ul>
+      <li>The model scores each option in one forward pass. Its raw scores are turned into probabilities with a temperature <i>T</i> = 2.465 (the model's shipped calibration): p<sub>k</sub> ∝ exp(z<sub>k</sub>/T).</li>
+      <li>Answering earns on average a·ĉ − b·(1 − ĉ), where ĉ is the top probability. That is positive exactly when ĉ &gt; τ = b/(a+b).</li>
+      <li>The 90% answer set keeps every option with probability ≥ 1 − q̂, where q̂ was fitted on the thesis's calibration questions for that exam (split conformal prediction).</li>
+      <li>Calibration error figures are the measured ECE of this model on the thesis test set (841 questions).</li>
+    </ul>
+  </details>
+</section>
+
+<footer>
+  From the B.Tech thesis <i>Calibrated Abstention: Evaluating an AI Decision Model under Negative Marking in Indian Competitive Examinations</i>, Gaurav Kumar, Department of Mathematics, NIT Patna (supervisors Dr. Moitri Sen and Dr. Bhanuman Barman).
+  Model: Decider-2B (v12, open weights) on one NVIDIA L4 GPU.
+  Code: <a href="https://github.com/Autobot37/gaurav-thesis">github.com/Autobot37/gaurav-thesis</a>.
+  This is a research demo: the model gets about half of exam questions right and is weak at calculation. Don't use it to prepare for exams.
+</footer>
+</main>
+
+<script>
+const EXAMPLES = __EXAMPLES__;
+const STATS = __STATS__;
+const L = ["A","B","C","D"];
+const SCHEME = {"JEE Main":[4,1],"JEE Advanced":[3,1],"UPSC GS-I":[2,2/3]};
+const $ = id => document.getElementById(id);
+let current = null;   // example in the form, if unedited
+let warmed = false;
+
+$("opts").innerHTML = L.map((l,i)=>`<div class="opt"><b>${l}</b><input type="text" id="o${i}" placeholder="Option ${l}"></div>`).join("");
+$("chips").innerHTML = EXAMPLES.map((e,i)=>`<button class="chip" data-i="${i}">${e.label} · ${e.exam.replace(" GS-I","")} ${e.year}</button>`).join("");
+
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function fmt(x,d=1){return (x*100).toFixed(d)+"%"}
+function sgn(x){return (x>=0?"+":"−")+Math.abs(x).toFixed(2)}
+function calibrated(raw){
+  const T = STATS.T_shipped, z = raw.map(p=>Math.log(Math.max(p,1e-12))/T), m = Math.max(...z);
+  const e = z.map(v=>Math.exp(v-m)), s = e.reduce((a,b)=>a+b,0);
+  return e.map(v=>v/s);
+}
+
+function loadExample(i){
+  const e = EXAMPLES[i];
+  $("exam").value = e.exam; $("q").value = e.question;
+  e.options.forEach((o,k)=>$("o"+k).value=o);
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", +c.dataset.i===i));
+  current = e; $("err").textContent = "";
+  render(e.probs_raw, e);
+}
+
+function edited(){
+  if(current){ current = null; document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on")); }
+  if(!warmed){ warmed = true; fetch("api/warm",{method:"POST"}).catch(()=>{}); }
+}
+["q","o0","o1","o2","o3"].forEach(id=>$(id).addEventListener("input",edited));
+["exam","scheme"].forEach(id=>$(id).addEventListener("change",()=>{ if(window._last) render(..._last); }));
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>loadExample(+c.dataset.i));
+
+$("go").onclick = async ()=>{
+  if(current){ render(current.probs_raw, current); return; }
+  const question = $("q").value.trim(), options = L.map((_,k)=>$("o"+k).value.trim());
+  $("err").textContent = "";
+  if(question.length<3){ $("err").textContent="Please type a question."; return; }
+  if(options.some(o=>!o)){ $("err").textContent="Please fill in all four options."; return; }
+  if(new Set(options.map(o=>o.toLowerCase())).size<4){ $("err").textContent="The four options must be different."; return; }
+  $("go").disabled = true;
+  $("status").textContent = "Running the model… the first question wakes up the GPU and can take about a minute.";
+  try{
+    const r = await fetch("api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,options})});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.detail ? (typeof j.detail==="string"? j.detail : "Invalid input.") : "Request failed.");
+    render(j.probs_raw, null, j.seconds);
+    $("status").textContent = "";
+  }catch(e){ $("err").textContent = "Something went wrong: "+e.message; $("status").textContent=""; }
+  $("go").disabled = false;
+};
+
+function render(raw, ex, secs){
+  window._last = [raw, ex, secs];
+  const exam = $("exam").value, harsh = $("scheme").value==="harsh";
+  const [a,b] = harsh ? [1,1] : SCHEME[exam];
+  const p = calibrated(raw), k = p.indexOf(Math.max(...p)), c = p[k];
+  const tau = b/(a+b), ev = a*c - b*(1-c);
+  const opts = ex ? ex.options : L.map((_,i)=>$("o"+i).value.trim());
+  const qhat = STATS.qhat[exam], set = p.map((v,i)=>v>=1-qhat?i:-1).filter(i=>i>=0);
+  const rawTop = Math.max(...raw);
+
+  $("src").textContent = ex ? `Example: ${ex.exam} ${ex.year}, ${ex.subject}. Result from the thesis run.` :
+     `Live result from the model${secs?` (${secs.toFixed(1)} s on the GPU)`:""}.`;
+  $("bars").innerHTML = p.map((v,i)=>`<div class="bar${i===k?" top":""}"><span class="lab">${L[i]}</span>
+     <div class="track"><div class="fill" style="width:${(v*100).toFixed(1)}%"></div><div class="tick" style="left:${(tau*100).toFixed(1)}%"></div>
+     <span class="txt">${esc(opts[i])}${ex&&i===ex.answer?'<span class="mark">✓ official answer</span>':""}</span></div>
+     <span class="pct">${fmt(v)}</span></div>`).join("");
+  $("tConf").textContent = fmt(c);
+  $("tTau").textContent = fmt(tau);
+  $("tEv").textContent = sgn(ev);
+  const go = c > tau;
+  $("verdict").className = "verdict " + (go?"go":"skip");
+  $("verdict").textContent = go ? `Attempt (${L[k]}): on average this earns ${sgn(ev)} marks, which beats 0 for skipping.`
+                                : `Skip: attempting would lose ${Math.abs(ev).toFixed(2)} marks on average.`;
+  $("set").innerHTML = `90% answer set: ${set.map(i=>`<span class="pill">${L[i]}</span>`).join("")} <span style="color:var(--muted)">(${set.length} of 4 options)</span>`;
+  $("result").hidden = false;
+
+  // ---- interpretation
+  const ece = STATS.ece[exam], acc = STATS.acc[exam];
+  const lines = [];
+  lines.push(`<span class="k">Best guess.</span> The model picks <b>(${L[k]}) ${esc(opts[k])}</b> with ${fmt(c,0)} probability` +
+    (c>=0.8?" — it is quite sure." : c>=0.5?" — leaning towards it, but far from sure." : " — barely more than a guess among the options."));
+  lines.push(`<span class="k">Can you trust that number?</span> On ${exam} questions this model's stated confidence was off by ${fmt(ece,1)} on average (its calibration error). ` +
+    (ece<0.06 ? "That is small, so read it roughly at face value." : "That is noticeable: on this exam the model tends to be <b>overconfident</b>, so treat the number as an upper estimate."));
+  lines.push(`<span class="k">The calibration step matters.</span> Before temperature scaling, the raw model would have claimed ${fmt(rawTop,0)}. ` +
+    (rawTop-c>0.1 ? "Raw scores like that are overconfident; the shipped temperature pulls them back towards reality." : "Here the two agree closely."));
+  if(harsh){
+    lines.push(`<span class="k">Decision under +1/−1.</span> With equal reward and penalty you need more than 50% confidence to make attempting worthwhile. ` +
+      (go ? "This answer clears that bar." : "This answer does not, so skipping is the better bet.") +
+      " With penalties this harsh, the thesis found that skipping low-confidence questions turned a loss into a gain on JEE Main and multiplied the UPSC score by 2.5.");
+  } else {
+    lines.push(`<span class="k">Decision under ${exam} marking (+${+a.toFixed(2)} / −${+b.toFixed(2)}).</span> Attempting pays when confidence is above τ = ${fmt(tau,0)}. ` +
+      `With four options the top probability is always at least 25%, so on this exam <b>the answer is always “attempt”</b>. ` +
+      `This is the thesis's key result: under JEE and UPSC marking a well-calibrated model should never skip. Switch Marking to “Harsh” to see when skipping starts to matter.`);
+  }
+  lines.push(`<span class="k">90% answer set.</span> ` + (set.length===1 ? `The model can narrow it to a single option, ${L[set[0]]}.` :
+     set.length===4 ? "The model cannot rule out any option: in effect it is saying “I don't know”." :
+     `The model can rule out ${4-set.length} option${4-set.length>1?"s":""} but not choose between ${set.map(i=>L[i]).join(" and ")}.`) +
+     " Sets built this way contained the right answer for about 9 in 10 test questions.");
+  if(exam!=="UPSC GS-I") lines.push(`<span class="k">Caveat.</span> The model answers in one step without working, so it is weak on calculations: on ${exam} it got ${fmt(acc,0)} of test questions right, and maths was near the 25% chance level.`);
+  $("lines").innerHTML = lines.map(s=>`<li>${s}</li>`).join("");
+
+  if(ex){
+    const right = k===ex.answer;
+    $("outcome").innerHTML = `<div class="outcome ${right?"right":"wrong"}">${right?"✓ The model was right.":"✗ The model was wrong."} Official answer: (${L[ex.answer]}) ${esc(ex.options[ex.answer])}` +
+      (!right && c>=0.7 ? " — a confident mistake: high confidence is not a guarantee." : "") + `</div>`;
+  } else $("outcome").innerHTML = "";
+  $("interp").hidden = false;
+}
+
+loadExample(0);
+</script>
+</body>
+</html>

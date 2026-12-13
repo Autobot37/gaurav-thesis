@@ -1,0 +1,10 @@
+\begin{tabular}{lcccccc}
+\toprule
+Method & ECE (\%) & 95\% CI & Brier & NLL & Mean conf. & Conf.\ when wrong \\
+\midrule
+Shipped (T = 2.465) & 4.8 & [3.9, 8.8] & 0.620 & 1.152 & 52.5 & 46.3 \\
+Raw logits (T = 1) & 24.4 & [21.1, 27.9] & 0.718 & 1.476 & 73.5 & 67.3 \\
+Temperature-scaled & 4.0 & [3.1, 7.5] & 0.618 & 1.150 & 49.1 & 43.4 \\
+Isotonic & 6.0 & [5.0, 10.4] & 0.221$^\dagger$ & -- & 45.0 & 36.8 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,137 @@
+\chapter{Results and Discussion}
+\label{Chapter5}
+\lhead{Chapter 5. \emph{Results and Discussion}}
+
+All results are on the 841 test questions. Intervals are 95\% bootstrap intervals.
+
+\section{Accuracy (RQ1)}
+
+\begin{table}[htbp]
+\centering
+\caption{Accuracy of Decider-2B on the test half.}
+\label{tab:accuracy}
+\inputtable{T1_accuracy}
+\end{table}
+
+Decider-2B answers \textbf{49.1\%} of test questions correctly, about twice the 25\% of a blind guess (Table~\ref{tab:accuracy}). It does best on the factual UPSC paper (53.5\%), worse on JEE Main (43.4\%) and worst on JEE Advanced (38.3\%), whose interval is wide because only 47 JEE Advanced questions are in the test half.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{F2_subject_accuracy.pdf}
+\caption{Accuracy by subject with 95\% bootstrap intervals. The dashed line is chance (25\%).}
+\label{fig:subjects}
+\end{figure}
+
+By subject (Figure~\ref{fig:subjects}), \textbf{mathematics is the weakest}: 33.0\% on JEE Main and 28.6\% on JEE Advanced, close to chance. Chemistry is the strongest JEE subject (53.5\% on JEE Main), probably because many chemistry questions test recall rather than calculation. This fits the model card's warning that one forward pass cannot do multi-step reasoning. On UPSC the model is best on science and technology, economy and environment, and weakest on medieval and modern history.
+
+\paragraph{Fresh papers.} On the UPSC 2025--2026 papers accuracy is 45.5\%, against 52.0\% on 2017--2024. The drop is suggestive but the bootstrap intervals overlap. It may reflect some memorisation of older papers, or simply more recent current-affairs content. The model is also less confident on the fresh papers (50.7\% against 55.5\%).
+
+\paragraph{Position bias.} The model picks option D less often than it is correct (154 against 194 test questions) and option B more often (253 against 225). This mild bias is much weaker than the letter preferences known for generative LLMs \citep{zheng2024selectors}.
+
+\section{Calibration (RQ2)}
+
+\begin{table}[htbp]
+\centering
+\caption{Calibration on the test half. ``Conf.\ when wrong'' is the average confidence on wrongly answered questions. Isotonic regression changes only the top confidence, so Brier score and log loss are not reported for it.}
+\label{tab:calibration}
+\resizebox{\textwidth}{!}{\inputtable{T2_calibration}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{F1_reliability.pdf}
+\caption{Reliability diagrams on the test half. Bars show accuracy per confidence bin; the dashed line is perfect calibration. Bins with fewer than five questions are not drawn.}
+\label{fig:reliability}
+\end{figure}
+
+\paragraph{Raw scores are overconfident; the shipped temperature fixes it.} At $T = 1$ the model's average confidence is 73.5\% while its accuracy is 49.1\%, giving an ECE of 24.4\% (Table~\ref{tab:calibration}, Figure~\ref{fig:reliability}). With the shipped temperature $T = 2.465$ the ECE drops to \textbf{4.8\%} and the reliability diagram follows the diagonal. So the calibration claim of the decision model largely holds on Indian exam questions, thanks to its shipped temperature.
+
+\paragraph{Refitting helps a little; isotonic does not.} Fitting the temperature on the calibration half gives $T^\star = 2.875$, slightly higher than the shipped value, and lowers the ECE to 4.0\%. The difference is within the bootstrap intervals. Isotonic regression does worse (6.0\%) because it overfits the roughly 840 calibration questions.
+
+\paragraph{Calibration differs by exam.} With shipped probabilities the ECE is 4.2\% on UPSC, 8.9\% on JEE Main and 15.2\% on JEE Advanced. On JEE the model is overconfident: the model is most overconfident exactly where it is least accurate.
+
+\paragraph{Calibrated is not the same as sharp.} With shipped probabilities the average confidence is 58.9\% on correct answers and 46.3\% on wrong ones. Correct answers do get more confidence, but the two groups overlap a lot.
+
+\section{Marks under the real schemes (RQ3)}
+
+\begin{table}[htbp]
+\centering
+\caption{Marks on the test half under the official schemes (shipped probabilities). The threshold $t^\star$ was chosen on the calibration half; the oracle answers only the questions the model gets right.}
+\label{tab:marks}
+\begin{tabular}{lrrrrr}
+\toprule
+Exam & Max & Answer all & Rule $\conf > \tau$ & Fitted $t^\star$ & Oracle \\
+\midrule
+JEE Advanced & 141 & 25.0 & 25.0 & 1.0 & 54 \\
+JEE Main & 1180 & 345.0 & 345.0 & 347.0 & 512 \\
+UPSC GS-I & 998 & 379.3 & 379.3 & 374.0 & 534 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The threshold rule never skips.} As Proposition~\ref{prop:never-skip} predicts, the rule ``answer if $\conf > \tau$'' gives exactly the same marks as answering everything on all three exams (Table~\ref{tab:marks}). The lowest confidence on any test question is 0.27, above every $\tau$.
+
+\paragraph{A learnt threshold does not help either.} A higher threshold $t^\star$ chosen on the calibration half gains 2 marks on JEE Main, loses about 5 on UPSC and loses 24 on JEE Advanced. None of these differences is statistically significant (paired bootstrap). Figure~\ref{fig:sweep} shows why: the marks stay flat up to $\tau$, where nothing is skipped, and then mostly \emph{fall}. Even the least confident questions are answered correctly more often than the break-even rate, so skipping them loses marks.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{F3_threshold_sweep.pdf}
+\caption{Total marks on the test half when answering only questions with confidence above $t$. The vertical line marks $\tau$.}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{The model's score.} Answering everything, the model scores 379.3 of 998 on UPSC (38.0\%, about 76 out of 200 on a full GS-I paper), 345 of 1{,}180 on JEE Main (29.2\%) and 25 of 141 on JEE Advanced (17.7\%). The large gap to the oracle cannot be closed by any threshold, because right and wrong answers have overlapping confidences.
+
+\section{Harsher penalties (RQ3)}
+
+Proposition~\ref{prop:never-skip} says skipping can only matter once the penalty ratio $r$ exceeds $1/3$. Figure~\ref{fig:penalty} and Table~\ref{tab:penalty} show what happens beyond that point.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{F7_penalty_sweep.pdf}
+\caption{Expected marks per question ($a = 1$) as the penalty ratio $r$ grows, for answering everything and for the threshold rule. The solid vertical line is the real exam's $r$.}
+\label{fig:penalty}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Expected marks per test question under harsher penalties ($a = 1$), with the gain of the threshold rule (shipped probabilities) over answering everything.}
+\label{tab:penalty}
+\resizebox{\textwidth}{!}{\inputtable{T7_penalty}}
+\end{table}
+
+\textbf{With harsh penalties, calibrated probabilities are very valuable.} Under $+1/-1$ marking ($r = 1$), answering everything \emph{loses} marks on JEE Main ($-0.132$ per question) and JEE Advanced ($-0.234$) and barely gains on UPSC ($+0.070$). The threshold rule turns JEE Main positive ($+0.085$; gain $+0.217$ [$+0.125$, $+0.302$]) and multiplies the UPSC score by 2.5 ($+0.174$), while answering only about a third (JEE Main) and a half (UPSC) of the questions. At $r = 1.5$ the gains are significant on all three exams.
+
+\section{Conformal answer sets (RQ4)}
+
+\begin{table}[htbp]
+\centering
+\caption{Conformal answer sets on the test half (shipped probabilities).}
+\label{tab:conformal}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{$\alpha = 0.10$} & \multicolumn{2}{c}{$\alpha = 0.05$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Exam & Coverage & Avg.\ size & Coverage & Avg.\ size \\
+\midrule
+JEE Advanced & 91.5\% & 3.60 & 95.7\% & 3.79 \\
+JEE Main & 92.2\% & 3.04 & 95.9\% & 3.30 \\
+UPSC GS-I & 90.4\% & 2.71 & 95.4\% & 3.01 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The conformal sets reach their promised coverage on every exam: 90.4--92.2\% at a 90\% target and 95.4--95.9\% at a 95\% target (Table~\ref{tab:conformal}). Their usefulness differs. On UPSC the average set has 2.71 options and 82 of 499 questions get a single option. On JEE Advanced about three quarters of the sets contain all four options: the model honestly says it cannot narrow the answer down. Refitting the temperature barely changed set sizes, because smaller sets require \emph{sharper} probabilities, not just better-calibrated ones.
+
+\section{Examples of confident mistakes}
+
+Two patterns appear among the model's most confident errors. The first is near-synonym options. In UPSC 2026 the model gave 0.90 to ``Green Bond'' for a bond funding both environmental \emph{and} social projects; the answer is ``Sustainability Bond'' (0.06). The second is ``which is \emph{not}'' questions. In JEE Main 2022, asked which polymer is \emph{not} a condensation polymer, it gave 0.79 to silicone instead of Buna-N (0.10). In both cases a surface association beats the precise logic of the question.
+
+\section{Summary}
+
+\begin{enumerate}
+\item \textbf{RQ1:} 49\% accuracy overall; mathematics near chance.
+\item \textbf{RQ2:} Well calibrated with the shipped temperature (ECE 4.8\%, against 24.4\% raw), but overconfident on JEE.
+\item \textbf{RQ3:} Under the real schemes, answering everything is best, as the theory predicts. Under harsher penalties, the model's probabilities add a lot of value.
+\item \textbf{RQ4:} Conformal sets keep their guarantee, but are small only on UPSC.
+\end{enumerate}

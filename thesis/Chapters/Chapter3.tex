@@ -1,0 +1,99 @@
+\chapter{Mathematical Framework}
+\label{Chapter3}
+\lhead{Chapter 3. \emph{Mathematical Framework}}
+
+This chapter gives the few mathematical tools the experiments need: the skip threshold, when skipping can help, how calibration is measured and corrected, and conformal answer sets.
+
+\section{Notation}
+
+Each question has $K = 4$ options and one correct option $y$. The model returns probabilities $\pv = (p_1, \dots, p_K)$ that sum to 1. Its answer is the most probable option $\yhat$, and its \emph{confidence} is that option's probability,
+\[
+\conf = \max_k p_k .
+\]
+A correct answer earns $+a$, a wrong one costs $b$, a blank earns $0$. We write $r = b/a$ for the penalty ratio.
+
+\section{The skip threshold}
+
+If the model answers with confidence $\conf$ and its probabilities are honest, its expected mark is
+\begin{equation}
+\E[\text{mark}] = a\,\conf - b\,(1 - \conf).
+\end{equation}
+Skipping earns $0$, so answering is worthwhile exactly when this is positive:
+\begin{equation}
+a\,\conf - b\,(1-\conf) > 0 \quad\Longleftrightarrow\quad \conf > \tau = \frac{b}{a+b}.
+\label{eq:tau}
+\end{equation}
+We call $\tau$ the \emph{skip threshold}, and the policy ``answer if $\conf > \tau$, otherwise skip'' the \emph{threshold rule}. Table~\ref{tab:schemes} lists $\tau$ for the three exams.
+
+\begin{table}[htbp]
+\centering
+\caption{Marking schemes of the single-correct MCQ sections studied.}
+\label{tab:schemes}
+\begin{tabular}{lccccc}
+\toprule
+Exam & $+a$ & $-b$ & $r = b/a$ & $\tau = b/(a+b)$ & Expected mark of a blind guess \\
+\midrule
+JEE Main & $4$ & $1$ & $0.25$ & $0.20$ & $+0.25$ \\
+JEE Advanced & $3$ & $1$ & $0.33$ & $0.25$ & $0$ \\
+UPSC Prelims GS-I & $2$ & $2/3$ & $0.33$ & $0.25$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{When can skipping help?}
+
+The largest of four probabilities that add up to 1 is always at least $1/4$. So $\conf \ge 0.25$ for every question. Table~\ref{tab:schemes} shows that $\tau \le 0.25$ for all three exams. This gives the key observation of the thesis.
+
+\begin{proposition}
+\label{prop:never-skip}
+If $\tau \le 1/K$, equivalently if a blind guess has expected mark $\ge 0$, then the threshold rule answers every question. For JEE Main, JEE Advanced and UPSC Prelims, a model with honest probabilities should never skip.
+\end{proposition}
+
+\begin{proof}
+$\conf = \max_k p_k \ge 1/K \ge \tau$. A blind guess earns $\frac{a}{K} - \frac{(K-1)b}{K}$, which is $\ge 0$ exactly when $\tau \le 1/K$.
+\end{proof}
+
+So on these exams, skipping can only help if the model is \emph{miscalibrated}, that is, if for some confidence level its real accuracy is below $\tau$. Skipping becomes useful in principle only for harsher penalties, $r > 1/3$. To study that case we keep $a = 1$, vary $r$, and compare the expected mark per question of answering everything with that of the threshold rule using $\tau(r) = r/(1+r)$:
+\begin{equation}
+S_{\text{all}}(r) = \text{acc} - r\,(1-\text{acc}), \qquad
+S_{\text{rule}}(r) = \frac{1}{n}\sum_{i:\ \conf_i > \tau(r)} \big(\1\{\text{correct}_i\} - r\,\1\{\text{wrong}_i\}\big).
+\label{eq:sweep}
+\end{equation}
+
+\section{Measuring calibration}
+
+\paragraph{Expected calibration error.} Group the $n$ test questions into $M = 15$ bins by confidence. In each bin $B_m$ compare the accuracy with the average confidence:
+\begin{equation}
+\ECE = \sum_{m=1}^{M} \frac{|B_m|}{n}\,\big|\,\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\,\big|.
+\label{eq:ece}
+\end{equation}
+An ECE of 0 means perfect calibration. A \emph{reliability diagram} plots $\mathrm{acc}(B_m)$ against $\mathrm{conf}(B_m)$; points below the diagonal mean overconfidence.
+
+\paragraph{Brier score and log loss.} These score the whole probability vector:
+\begin{equation}
+\mathrm{Brier} = \frac1n \sum_{i=1}^{n} \sum_{k=1}^{K} \big(p_{ik} - \1\{y_i = k\}\big)^2, \qquad
+\NLL = -\frac1n \sum_{i=1}^{n} \log p_{i y_i}.
+\end{equation}
+Lower is better for both.
+
+\section{Recalibration}
+
+\paragraph{Temperature scaling.} Replace $T$ in~\eqref{eq:softmax} by a new value $T^\star$ chosen to minimise the log loss on held-out questions \citep{guo2017calibration}. A larger $T$ makes the probabilities less extreme. Dividing all scores by the same $T$ does not change which option is largest, so \emph{accuracy is unchanged}. Only the confidences change.
+
+\paragraph{Isotonic regression.} Fit an increasing function $f$ that maps the old confidence $\conf$ to the observed accuracy on held-out questions, and use $f(\conf)$ as the new confidence \citep{zadrozny2002}.
+
+\section{Conformal answer sets}
+
+On the held-out (calibration) questions, compute the score $s_i = 1 - p_{i y_i}$, which is small when the model gave the true answer a high probability. Let $\hat q$ be roughly the $(1-\alpha)$ quantile of these scores (precisely, the $\lceil (n+1)(1-\alpha)\rceil$-th smallest). For a new question, the answer set is
+\begin{equation}
+C(x) = \{\,k : p_k(x) \ge 1 - \hat q\,\}.
+\end{equation}
+If the calibration and test questions come from the same distribution, then \citep{vovk2005, angelopoulos2021gentle}
+\begin{equation}
+\P\big(y \in C(x)\big) \ge 1 - \alpha .
+\end{equation}
+This guarantee holds for any model. What a better model changes is the \emph{size} of the sets: a size of 1 is a confident answer, a size of 4 is ``don't know''. We use $\alpha = 0.10$ and $0.05$, separately for each exam.
+
+\section{Confidence intervals}
+
+The model is run once and gives fixed outputs, so uncertainty comes only from which questions were sampled. We report 95\% bootstrap intervals \citep{efron1979}: we resample the test questions with replacement 1{,}000 times, recompute each statistic, and take the 2.5th and 97.5th percentiles.

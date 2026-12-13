@@ -1,0 +1,20 @@
+\begin{tabular}{llrrrcrr}
+\toprule
+Exam & Probabilities & Max & Attempt all & Rule $p>\tau$ & Fitted $t^\ast$ & Marks at $t^\ast$ (att.) & Oracle \\
+\midrule
+JEE Adv. ($\tau$=0.25) & Shipped (T = 2.465) & 141 & 25.0 & 25.0 & 0.540 & 1.0 (7/47) & 54 \\
+ & Raw logits (T = 1) & 141 & 25.0 & 25.0 & 0.840 & 3.0 (9/47) & 54 \\
+ & Temperature-scaled & 141 & 25.0 & 25.0 & 0.495 & 1.0 (7/47) & 54 \\
+ & Isotonic & 141 & 25.0 & 22.0 & 0.440 & 4.0 (8/47) & 54 \\
+\midrule
+JEE Main ($\tau$=0.20) & Shipped (T = 2.465) & 1180 & 345.0 & 345.0 & 0.320 & 347.0 (278/295) & 512 \\
+ & Raw logits (T = 1) & 1180 & 345.0 & 345.0 & 0.370 & 345.0 (290/295) & 512 \\
+ & Temperature-scaled & 1180 & 345.0 & 345.0 & 0.310 & 347.0 (278/295) & 512 \\
+ & Isotonic & 1180 & 345.0 & 347.0 & 0.070 & 341.0 (289/295) & 512 \\
+\midrule
+UPSC GS-I ($\tau$=0.25) & Shipped (T = 2.465) & 998 & 379.3 & 379.3 & 0.325 & 374.0 (479/499) & 534 \\
+ & Raw logits (T = 1) & 998 & 379.3 & 379.3 & 0.505 & 363.3 (435/499) & 534 \\
+ & Temperature-scaled & 998 & 379.3 & 379.3 & 0.335 & 373.3 (452/499) & 534 \\
+ & Isotonic & 998 & 379.3 & 373.3 & 0.255 & 364.7 (437/499) & 534 \\
+\bottomrule
+\end{tabular}

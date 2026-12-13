@@ -1,0 +1,25 @@
+# third-party downloads and full question text (sources have no clear redistribution licence)
+raw/
+data/questions.jsonl
+template_src/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+build.log
+thesis/main.pdf
+slides/slides.pdf
+__pycache__/
+*.pyc
+data/peek.txt

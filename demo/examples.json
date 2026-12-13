@@ -1,0 +1,128 @@
+[
+ {
+  "id": "upsc-2019-49",
+  "label": "Confident and right",
+  "exam": "UPSC GS-I",
+  "year": 2019,
+  "subject": "Science and Technology",
+  "question": "What is Cas9 protein that is often mentioned in the news?",
+  "options": [
+   "A molecular scissors used in targeted gene editing",
+   "A biosensor used in the accurate detection of pathogens in patients",
+   "A gene that makes plants pest-resistant",
+   "A herbicidal substance synthesized in genetically modified crops"
+  ],
+  "answer": 0,
+  "probs_raw": [
+   0.9999080896377563,
+   4.006161179859191e-05,
+   2.7533920729183592e-05,
+   2.4298597054439597e-05
+  ]
+ },
+ {
+  "id": "upsc-2026-57",
+  "label": "Confident but wrong",
+  "exam": "UPSC GS-I",
+  "year": 2026,
+  "subject": "Economy",
+  "question": "A bond whose proceeds are used only to finance or refinance a combination of both environmental and social projects is called:",
+  "options": [
+   "Green Bond",
+   "Social Bond",
+   "Sustainability Bond",
+   "Sovereign Bond"
+  ],
+  "answer": 2,
+  "probs_raw": [
+   0.9985852241516113,
+   0.00016844255151227117,
+   0.0011692229891195893,
+   7.711861690040678e-05
+  ]
+ },
+ {
+  "id": "upsc-2024-16",
+  "label": "Unsure, but right",
+  "exam": "UPSC GS-I",
+  "year": 2024,
+  "subject": "Polity and Governance",
+  "question": "As per Article 368 of the Constitution of India, the Parliament may amend any provision of the Constitution by way of:\n1. Addition | 2. Variation\n3. Repeal\nSelect the correct answer using the code given below:",
+  "options": [
+   "1 and 2 only",
+   "2 and 3 only",
+   "1 and 3 only",
+   "1, 2 and 3"
+  ],
+  "answer": 3,
+  "probs_raw": [
+   0.06219417601823807,
+   0.05488616228103638,
+   0.024355588480830193,
+   0.8585640788078308
+  ]
+ },
+ {
+  "id": "jeemain-1l5bdm9ky",
+  "label": "Confident but wrong",
+  "exam": "JEE Main",
+  "year": 2022,
+  "subject": "Chemistry",
+  "question": "Which of the following is not an example of a condensation polymer?",
+  "options": [
+   "Nylon 6,6",
+   "Dacron",
+   "Buna-N",
+   "Silicone"
+  ],
+  "answer": 2,
+  "probs_raw": [
+   0.002781735733151436,
+   0.0005830834270454943,
+   0.006268737837672234,
+   0.9903664588928223
+  ]
+ },
+ {
+  "id": "jeemain-WOoBlt8ETS13tJULYdraT",
+  "label": "Unsure and wrong: needs calculation",
+  "exam": "JEE Main",
+  "year": 2019,
+  "subject": "Physics",
+  "question": "A damped harmonic oscillator has a frequency\nof 5 oscillations per second. The amplitude\ndrops to half its value for every 10 oscillations.\nThe time it will take to drop to\n1/1000 of the original amplitude is close to :-",
+  "options": [
+   "100 s",
+   "10 s",
+   "20 s",
+   "50 s"
+  ],
+  "answer": 2,
+  "probs_raw": [
+   0.11304467171430588,
+   0.27118006348609924,
+   0.2886696755886078,
+   0.3271056115627289
+  ]
+ },
+ {
+  "id": "jeeadv-2022paper2-15",
+  "label": "Maths: a coin flip",
+  "exam": "JEE Advanced",
+  "year": 2022,
+  "subject": "Mathematics",
+  "question": "Consider 4 boxes, where each box contains 3 red balls and 2 blue balls. Assume that all 20 balls are distinct. In how many different ways can 10 balls be chosen from these 4 boxes so that from each box at least one red ball and one blue ball are chosen?",
+  "options": [
+   "21816",
+   "85536",
+   "12096",
+   "156816"
+  ],
+  "answer": 0,
+  "probs_raw": [
+   0.10532592236995697,
+   0.8284526467323303,
+   0.04673809930682182,
+   0.01948333904147148
+  ]
+ }
+]

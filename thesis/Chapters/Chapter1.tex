@@ -1,0 +1,36 @@
+\chapter{Introduction}
+\label{Chapter1}
+\lhead{Chapter 1. \emph{Introduction}}
+
+\section{Motivation}
+
+Indian competitive examinations such as the Joint Entrance Examination (JEE) and the UPSC Civil Services Preliminary examination are made mostly of multiple-choice questions (MCQs) with \emph{negative marking}: a correct answer earns $+a$ marks, a wrong answer costs $b$ marks, and a blank earns nothing. Every question is therefore a small decision: \emph{attempt or skip?}
+
+For anyone, human or machine, who can say how likely an answer is to be right, the rule is simple. Attempt when the chance of being right is high enough to make the expected mark positive. But this rule only works if the stated chance is honest. A model that says ``80\% sure'' but is right only half the time will attempt questions it should skip. This property of honest probabilities is called \emph{calibration} \citep{guo2017calibration}.
+
+In late 2026 a new kind of AI model appeared that aims at exactly this property: \emph{decision models}. Instead of writing free text, a decision model reads a question and a list of options and returns a probability for each option in one step. These probabilities are tuned to be calibrated. Open-weight examples include Decider-2B \citep{decider2b} and Laya \citep{laya}. To our knowledge, nobody has tested whether their probabilities are calibrated on Indian exam questions, or whether they can be turned into marks under real negative marking. This thesis does that.
+
+\section{Research questions}
+
+\begin{enumerate}
+\item[\textbf{RQ1}] How accurate is a decision model on Indian exam MCQs, by exam and subject?
+\item[\textbf{RQ2}] Are its probabilities calibrated, and does simple recalibration help?
+\item[\textbf{RQ3}] Does skipping low-confidence questions raise its marks under the real marking schemes, or under harsher ones?
+\item[\textbf{RQ4}] Can conformal prediction give small answer sets that contain the right answer with a guaranteed probability?
+\end{enumerate}
+
+\section{Approach}
+
+We built a dataset of 1{,}680 text-only, four-option, single-correct questions from JEE Advanced, JEE Main and UPSC Prelims General Studies Paper~I, each tagged with its official marking scheme. We ran one open-weight model, Decider-2B, once on every question on a single cloud GPU, and saved its probabilities. The model does not sample, so one run gives fixed outputs; uncertainty is measured by bootstrap resampling over questions. Half of the questions are used to fit recalibration and conformal settings, and all reported numbers come from the other half.
+
+\section{Contributions}
+
+\begin{enumerate}
+\item A short decision-theoretic analysis showing that under the JEE and UPSC marking schemes a calibrated four-option model should \emph{never} skip a question, so that skipping can only help when the model is miscalibrated or the penalty is harsher.
+\item A cleaned, reproducible dataset of three Indian exams with marking schemes attached to every question.
+\item The first calibration study of a decision model on Indian exam questions, covering accuracy, calibration, recalibration, skip policies, a penalty sweep and conformal answer sets.
+\end{enumerate}
+
+\section{Organisation}
+
+Chapter~\ref{Chapter2} reviews related work. Chapter~\ref{Chapter3} gives the mathematical framework. Chapter~\ref{Chapter4} describes the data and the experimental setup. Chapter~\ref{Chapter5} presents the results, and Chapter~\ref{Chapter6} concludes.

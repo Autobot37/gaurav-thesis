@@ -1,0 +1,30 @@
+\chapter{Conclusion}
+\label{Chapter6}
+\lhead{Chapter 6. \emph{Conclusion}}
+
+\section{Conclusions}
+
+This thesis tested whether a calibrated AI decision model, Decider-2B, can decide when to skip questions in Indian competitive exams with negative marking. One run of the model on 1{,}680 questions from JEE Advanced, JEE Main and UPSC Prelims gives four answers.
+
+\begin{itemize}
+\item \textbf{Accuracy:} the model is far from exam-ready, with 49\% accuracy overall and mathematics near chance. One forward pass is not enough for multi-step problems.
+\item \textbf{Calibration:} with its shipped temperature the model's probabilities are well calibrated overall (ECE 4.8\%) and on UPSC, but overconfident on JEE. Its raw scores are badly overconfident. Refitting a single temperature helps a little.
+\item \textbf{Skipping:} under the real JEE and UPSC schemes a calibrated four-option model should answer every question (Proposition~\ref{prop:never-skip}), and the data agree. Skipping pays only when the penalty exceeds one third of the reward; there, the model's probabilities turn losing strategies into winning ones.
+\item \textbf{Conformal sets:} they keep their coverage guarantee on every exam, but are small enough to be useful only on UPSC.
+\end{itemize}
+
+The practical lesson is simple: before building a skip rule, compare the penalty ratio $r = b/a$ with $1/(K-1)$. If $r$ is smaller, as in JEE and UPSC, a calibrated model should answer everything.
+
+\section{Limitations}
+
+\begin{itemize}
+\item One model and one prompt wording were tested.
+\item Three exams, text-only questions; NEET, GATE and SSC were not included, and questions with figures were removed.
+\item The JEE Advanced test set is small (47 questions).
+\item Two data sources are community collections; answer keys were spot-checked, not fully audited.
+\item Questions were in English only.
+\end{itemize}
+
+\section{Future work}
+
+Natural next steps are to compare several decision models and a generative LLM on the same dataset; to add NEET, GATE and SSC from official papers; to test calibration on Hindi versions of bilingual papers, for example with MILU \citep{verma2025milu}; to fit a separate temperature per exam; and to study multi-correct questions with partial marking.

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibrated Abstention: the thesis explained</title>
+<style>
+:root{
+  --ink:#191919; --ink2:#4a4f5a; --muted:#6b7280; --line:#e3e7ee; --bg:#ffffff; --soft:#f4f7fb;
+  --navy:#14213d; --blue:#257de0; --orange:#f47230; --green:#00b894; --gold:#f2a600;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--blue)}
+nav{position:sticky;top:0;z-index:10;background:var(--navy);display:flex;gap:4px;flex-wrap:wrap;padding:8px 16px}
+nav a{color:#dbe6ff;text-decoration:none;font-size:14px;padding:4px 10px;border-radius:6px}
+nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+header.hero{background:linear-gradient(135deg,var(--navy),#1f3a6e);color:#fff;padding:56px 24px 48px}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px}
+.hero h1{font-size:38px;line-height:1.2;margin:0 0 10px}
+.hero p.sub{font-size:19px;color:#cfdcf5;margin:0 0 22px}
+.hero .meta{font-size:14px;color:#a9bbdf}
+.crux{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:18px 22px;margin-top:26px;font-size:17px}
+.crux b{color:#ffd28a}
+section{padding:44px 0 12px;border-bottom:1px solid var(--line)}
+h2{font-size:28px;margin:0 0 6px;color:var(--navy)}
+h2 .num{color:var(--blue);margin-right:8px}
+h3{font-size:20px;margin:28px 0 6px;color:var(--navy)}
+p.lead{font-size:18px;color:var(--ink2);margin-top:0}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+.card.key{border-left:5px solid var(--blue)}
+.card.warn{border-left:5px solid var(--orange)}
+.card.ok{border-left:5px solid var(--green)}
+.math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,serif;font-size:19px;text-align:center;margin:14px 0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+.m{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-style:italic}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat .v{font-size:32px;font-weight:700;color:var(--navy);line-height:1.1}
+.stat .l{font-size:14px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--soft);color:var(--navy)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+figure{margin:18px 0}
+figure img{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding:12px 14px 12px 56px;margin:10px 0;background:var(--soft);border-radius:10px;border:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;text-align:center;line-height:30px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#e7f0fc;color:#1b5fae;margin-left:6px;vertical-align:middle}
+.tag.must{background:#fde9df;color:#a8431a}
+details{background:#fff;border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 16px}
+details[open]{background:var(--soft)}
+summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--navy)}
+details p,details ul{margin-top:0}
+.calc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+.calc label{display:block;font-size:14px;color:var(--ink2);margin-top:10px}
+.calc input[type=range]{width:100%}
+.calc select{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid var(--line)}
+.calc .out{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+.calc .box{border-radius:10px;padding:12px;border:1px solid var(--line);background:var(--soft)}
+.calc .box b{font-size:24px;display:block}
+.verdict{margin-top:12px;padding:10px 14px;border-radius:8px;font-weight:600}
+.verdict.go{background:#e0f7f1;color:#0b6b55}
+.verdict.skip{background:#fdeee6;color:#9a3d12}
+.check{list-style:none;padding:0}
+.check li{padding:6px 0 6px 30px;position:relative}
+.check li::before{content:"";position:absolute;left:0;top:10px;width:16px;height:16px;border:2px solid var(--blue);border-radius:4px}
+code{background:#eef2f8;padding:1px 6px;border-radius:4px;font-size:14px}
+footer{padding:30px 0 60px;color:var(--muted);font-size:14px}
+@media (max-width:600px){.hero h1{font-size:28px}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#crux">Crux</a><a href="#story">Story</a><a href="#concepts">Concepts</a><a href="#maths">Maths</a>
+  <a href="#calc">Try it</a><a href="#method">Method</a><a href="#results">Results</a><a href="#study">What to study</a>
+  <a href="#viva">Viva Q&amp;A</a><a href="#glossary">Glossary</a>
+</nav>
+
+<header class="hero" id="crux">
+  <div class="wrap">
+    <h1>Calibrated Abstention</h1>
+    <p class="sub">Can an AI that “knows how sure it is” decide when to skip a question in JEE and UPSC?</p>
+    <div class="meta">B.Tech project, Gaurav Kumar · Roll No. 2253012 · Department of Mathematics, NIT Patna · Supervisors: Dr. Moitri Sen and Dr. Bhanuman Barman · December 2026</div>
+    <div class="crux">
+      <b>The crux in three sentences.</b>
+      Under negative marking you should answer a question only if your chance of being right is above <span class="m">τ = b/(a+b)</span>.
+      For JEE and UPSC that threshold is ≤ 25%, and the top option of a four-option question always has probability ≥ 25%, so <b>an honest (calibrated) model should never skip</b>.
+      We tested this on 1,680 real questions with the AI model Decider-2B: the theory held, the model's probabilities were mostly honest, and <b>skipping only pays when the penalty is harsher than in the real exams</b>.
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="story">
+  <h2><span class="num">1</span>The story of the thesis</h2>
+  <p class="lead">If someone asks “what is your thesis about?”, tell it in this order.</p>
+  <ol class="steps">
+    <li><b>The problem.</b> JEE and UPSC Prelims have negative marking. A right answer gives <span class="m">+a</span>, a wrong one gives <span class="m">−b</span>, a blank gives 0. So every question is a small bet: attempt or skip?</li>
+    <li><b>The idea.</b> If you know the probability <span class="m">p</span> that your answer is right, attempt only when the expected mark <span class="m">a·p − b·(1−p)</span> is positive. But that only works if <span class="m">p</span> is <i>honest</i>. That honesty is called <b>calibration</b>.</li>
+    <li><b>The new tool.</b> In 2026, “decision models” appeared. They don't write text. They read a question and options and output a probability for each option, and they are designed to be calibrated. We used the open model <b>Decider-2B</b>.</li>
+    <li><b>The maths surprise.</b> For JEE Main, JEE Advanced and UPSC, the break-even probability is 20–25%. With four options the best option always has ≥ 25%. So a calibrated model should answer <i>everything</i>. Skipping can only help if the model is badly calibrated, or if the penalty is harsher.</li>
+    <li><b>The experiment.</b> 1,680 real questions, one model run on one GPU. Half the questions are used for tuning, half for testing.</li>
+    <li><b>The findings.</b> 49% accuracy (maths near chance). Probabilities are well calibrated with the model's built-in temperature (error 4.8%). As predicted, no skip rule beats answering everything on real schemes. Under harsher +1/−1 marking, skipping using the model's probabilities turns a loss into a profit.</li>
+  </ol>
+</section>
+
+<section id="concepts">
+  <h2><span class="num">2</span>The key ideas, in plain words</h2>
+
+  <h3>Expected value</h3>
+  <p>The average result if you repeated a bet many times. If you're right with probability 0.6, and right = +4, wrong = −1, then on average you earn <span class="m">0.6×4 − 0.4×1 = 2.0</span> marks. Positive means the bet is worth taking.</p>
+
+  <h3>Calibration</h3>
+  <p>A model is calibrated if, when it says “70% sure”, it is right about 70% of the time. Weather forecasts are the classic example: on days the forecast says “30% rain”, it should rain on about 30% of them.</p>
+  <div class="grid g2">
+    <div class="card warn"><b>Overconfident</b><br>Says 80%, right only 50% of the time. Dangerous under negative marking: it attempts questions it should skip.</div>
+    <div class="card ok"><b>Calibrated</b><br>Says 50%, right about 50% of the time. You can safely plug its number into the expected-value formula.</div>
+  </div>
+
+  <h3>Calibrated is not the same as accurate, or sharp</h3>
+  <p>A model that says “25%” for every option on every question is perfectly calibrated and completely useless. <b>Sharpness</b> means giving high confidence when right and low when wrong. Our model is well calibrated but not very sharp, so it can't tell right from wrong answers well enough to reach the “oracle” score.</p>
+
+  <h3>Softmax and temperature</h3>
+  <p>The model gives each option a raw score <span class="m">z<sub>k</sub></span>. Softmax turns scores into probabilities that sum to 1. Dividing scores by a <b>temperature</b> <span class="m">T</span> controls how extreme the probabilities are: large <span class="m">T</span> flattens them (less confident), small <span class="m">T</span> sharpens them. Changing <span class="m">T</span> never changes which option is top, so <b>accuracy stays the same</b>; only confidence changes.</p>
+
+  <h3>Decision model vs. chatbot (LLM)</h3>
+  <table>
+    <tr><th></th><th>Chatbot LLM</th><th>Decision model (Decider-2B)</th></tr>
+    <tr><td>Output</td><td>Text, which you must parse</td><td>One probability per option</td></tr>
+    <tr><td>Randomness</td><td>Sampling: answers vary</td><td>Deterministic: same input, same output</td></tr>
+    <tr><td>Confidence</td><td>Often overconfident or vague</td><td>Tuned to be calibrated</td></tr>
+    <tr><td>Reasoning</td><td>Can “think step by step”</td><td>One forward pass: weak at multi-step maths</td></tr>
+  </table>
+
+  <h3>Conformal prediction</h3>
+  <p>Instead of one answer, give a <b>set</b> of options, chosen so that the right answer is inside it, say, 90% of the time, <i>guaranteed</i>. A set of size 1 means “I'm sure”; size 4 means “no idea”. The guarantee holds for any model; a better model just gives smaller sets.</p>
+
+  <h3>Bootstrap confidence intervals</h3>
+  <p>We ran the model once, so the only uncertainty is “which questions happened to be in the test set”. Bootstrap simulates that: resample the test questions with replacement 1,000 times, recompute the number each time, and take the middle 95% of the results as the interval.</p>
+</section>
+
+<section id="maths">
+  <h2><span class="num">3</span>The maths you must be able to explain</h2>
+  <p class="lead">There are only four pieces. Learn to derive the first two on a whiteboard.</p>
+
+  <h3>① The skip threshold</h3>
+  <p>With confidence <span class="m">ĉ</span> (probability of the top option):</p>
+  <div class="math">E[mark] = a·ĉ − b·(1 − ĉ) &gt; 0 &nbsp;⟺&nbsp; ĉ &gt; τ = b / (a + b)</div>
+  <table>
+    <tr><th>Exam</th><th class="n">+a</th><th class="n">−b</th><th class="n">τ</th><th class="n">Blind-guess value</th></tr>
+    <tr><td>JEE Main</td><td class="n">4</td><td class="n">1</td><td class="n">0.20</td><td class="n">+0.25</td></tr>
+    <tr><td>JEE Advanced</td><td class="n">3</td><td class="n">1</td><td class="n">0.25</td><td class="n">0</td></tr>
+    <tr><td>UPSC GS-I</td><td class="n">2</td><td class="n">2/3</td><td class="n">0.25</td><td class="n">0</td></tr>
+  </table>
+
+  <h3>② The “never skip” proposition (the heart of the thesis)</h3>
+  <div class="card key">
+    <b>Claim.</b> If <span class="m">τ ≤ 1/K</span> (here <span class="m">K = 4</span>), a calibrated model answers every question.<br>
+    <b>Proof in one line.</b> Four probabilities add to 1, so the largest is at least their average, <span class="m">1/4</span>. Hence <span class="m">ĉ ≥ 1/4 ≥ τ</span>.<br>
+    <b>Equivalent forms.</b> <span class="m">τ ≤ 1/K</span> ⟺ <span class="m">b/a ≤ 1/(K−1)</span> ⟺ a blind guess has expected mark ≥ 0.
+  </div>
+  <p>So for JEE and UPSC, any benefit from skipping can only come from the model being <i>miscalibrated</i>. Skipping matters in principle only when the penalty ratio <span class="m">r = b/a</span> is above <span class="m">1/3</span>.</p>
+
+  <h3>③ Measuring calibration: ECE</h3>
+  <p>Sort questions into 15 bins by confidence. In each bin, compare average confidence with actual accuracy. Average the gaps, weighted by bin size:</p>
+  <div class="math">ECE = Σ<sub>m</sub> (|B<sub>m</sub>| / n) · | acc(B<sub>m</sub>) − conf(B<sub>m</sub>) |</div>
+  <p>0 means perfect. We also report the <b>Brier score</b> (squared error of the probabilities) and <b>log loss / NLL</b> (−log of the probability given to the right answer). Lower is better for all three.</p>
+
+  <h3>④ Conformal sets</h3>
+  <p>On tuning questions compute <span class="m">s = 1 − p<sub>correct</sub></span>. Take <span class="m">q̂</span> ≈ its 90th percentile. For a new question, keep every option with <span class="m">p<sub>k</sub> ≥ 1 − q̂</span>. Then:</p>
+  <div class="math">P( correct answer ∈ set ) ≥ 1 − α &nbsp;&nbsp;(here α = 0.10 → 90%)</div>
+  <p>Why it works, intuitively: the new question's score is equally likely to fall anywhere among the tuning scores, so it's below the 90th percentile at least 90% of the time.</p>
+</section>
+
+<section id="calc">
+  <h2><span class="num">4</span>Try it: attempt or skip?</h2>
+  <p class="lead">Pick a marking scheme and a confidence, and see the expected mark. Note that the confidence slider can't go below 25%, since that is the minimum for the top of four options.</p>
+  <div class="calc">
+    <label>Marking scheme
+      <select id="scheme">
+        <option value="4,1">JEE Main (+4 / −1)</option>
+        <option value="3,1">JEE Advanced (+3 / −1)</option>
+        <option value="2,0.6667">UPSC GS-I (+2 / −⅔)</option>
+        <option value="1,1">Harsh: +1 / −1</option>
+        <option value="1,1.5">Very harsh: +1 / −1.5</option>
+      </select>
+    </label>
+    <label>Model's confidence in its top answer: <b id="cv">40%</b>
+      <input type="range" id="conf" min="25" max="100" value="40">
+    </label>
+    <div class="out">
+      <div class="box">Skip threshold τ<b id="tau">–</b></div>
+      <div class="box">Expected mark if attempt<b id="ev">–</b></div>
+      <div class="box">Expected mark if skip<b>0</b></div>
+    </div>
+    <div id="verdict" class="verdict"></div>
+  </div>
+</section>
+
+<section id="method">
+  <h2><span class="num">5</span>What was actually done</h2>
+  <div class="grid g3">
+    <div class="stat"><div class="v">1,680</div><div class="l">questions: JEE Adv 93, JEE Main 589, UPSC 998</div></div>
+    <div class="stat"><div class="v">50 / 50</div><div class="l">tuning (“calibration”) half / test half, seed 42</div></div>
+    <div class="stat"><div class="v">321 s</div><div class="l">total GPU time on one NVIDIA L4 (Modal cloud)</div></div>
+  </div>
+  <ol class="steps">
+    <li><b>Collect.</b> JEEBench (JEE Advanced 2016–23), a public JEE Main collection (2019–24, 200 per subject), a UPSC GS-I archive (2017–26).</li>
+    <li><b>Clean.</b> Keep only four distinct options, one correct answer, no figures. Remove duplicates. NEET was dropped because no clean source was found.</li>
+    <li><b>Run.</b> Each question goes to Decider-2B as <i>state</i> = question text, <i>question</i> = “Which option is the correct answer?”, <i>options</i> = the four choices. Save probabilities at T = 1 (raw) and T = 2.465 (shipped). One question at a time, since batching changed probabilities slightly.</li>
+    <li><b>Tune on the calibration half.</b> Refit temperature (T* = 2.875), isotonic map, conformal q̂, and a “best” skip threshold.</li>
+    <li><b>Evaluate on the test half</b> (841 questions), with bootstrap 95% intervals.</li>
+  </ol>
+  <p>Code: <code>code/build_dataset.py</code> (data), <code>code/modal_run.py</code> (GPU run), <code>code/analysis.py</code> (all experiments, tables, figures).</p>
+</section>
+
+<section id="results">
+  <h2><span class="num">6</span>Results</h2>
+  <div class="grid g3">
+    <div class="stat"><div class="v">49.1%</div><div class="l">accuracy (chance = 25%). UPSC 53.5, JEE Main 43.4, JEE Adv 38.3</div></div>
+    <div class="stat"><div class="v">4.8%</div><div class="l">ECE with shipped temperature (raw scores: 24.4%)</div></div>
+    <div class="stat"><div class="v">0</div><div class="l">questions skipped by the τ rule on real schemes, as the theory predicts</div></div>
+  </div>
+
+  <h3>RQ1 · Accuracy</h3>
+  <figure><img src="{{F2}}" alt="Accuracy by subject"><figcaption>Accuracy by subject with 95% intervals. Maths sits near chance (JEE Main 33%, JEE Adv 29%): one forward pass can't do multi-step calculation.</figcaption></figure>
+
+  <h3>RQ2 · Calibration</h3>
+  <figure><img src="{{F1}}" alt="Reliability diagrams"><figcaption>Reliability diagrams. Bars on the diagonal mean honest probabilities. Raw scores are far below the diagonal (overconfident); the shipped temperature fixes most of it.</figcaption></figure>
+  <table>
+    <tr><th>Probabilities</th><th class="n">ECE</th><th class="n">Brier</th><th class="n">NLL</th></tr>
+    <tr><td>Raw (T = 1)</td><td class="n">24.4%</td><td class="n">0.718</td><td class="n">1.476</td></tr>
+    <tr><td>Shipped (T = 2.465)</td><td class="n">4.8%</td><td class="n">0.620</td><td class="n">1.152</td></tr>
+    <tr><td>Refitted (T* = 2.875)</td><td class="n">4.0%</td><td class="n">0.618</td><td class="n">1.150</td></tr>
+    <tr><td>Isotonic</td><td class="n">6.0%</td><td class="n">–</td><td class="n">–</td></tr>
+  </table>
+  <p>By exam (shipped): UPSC 4.2%, JEE Main 8.9%, JEE Advanced 15.2%. The model is most overconfident where it is least accurate.</p>
+
+  <h3>RQ3 · Marks</h3>
+  <table>
+    <tr><th>Exam</th><th class="n">Max</th><th class="n">Answer all</th><th class="n">τ rule</th><th class="n">Oracle</th></tr>
+    <tr><td>JEE Advanced</td><td class="n">141</td><td class="n">25</td><td class="n">25</td><td class="n">54</td></tr>
+    <tr><td>JEE Main</td><td class="n">1180</td><td class="n">345</td><td class="n">345</td><td class="n">512</td></tr>
+    <tr><td>UPSC GS-I</td><td class="n">998</td><td class="n">379.3</td><td class="n">379.3</td><td class="n">534</td></tr>
+  </table>
+  <figure><img src="{{F7}}" alt="Penalty sweep"><figcaption>Expected marks per question as the penalty grows. The curves are identical until r = 1/3 (exactly the proposition), then the skip rule pulls ahead.</figcaption></figure>
+  <div class="card ok"><b>Under +1/−1 marking:</b> JEE Main goes from −0.132 to +0.085 marks per question (gain +0.217, 95% CI [0.125, 0.302]); UPSC goes from +0.070 to +0.174 (2.5×).</div>
+
+  <h3>RQ4 · Conformal sets</h3>
+  <p>At a 90% target, coverage was 90.4–92.2% on every exam: the guarantee held. Average set size: UPSC 2.71, JEE Main 3.04, JEE Advanced 3.60 (about ¾ of JEE Advanced sets contain all four options).</p>
+
+  <h3>Typical confident mistakes</h3>
+  <p>Near-synonym options (“Green Bond” at 0.90 when the answer is “Sustainability Bond”) and “which is <i>not</i>” questions (picked silicone at 0.79 when asked for a <i>non</i>-condensation polymer).</p>
+</section>
+
+<section id="study">
+  <h2><span class="num">7</span>What to study to defend this thesis</h2>
+  <p class="lead">In priority order, with rough time needed. Items marked <span class="tag must">must</span> will almost certainly come up.</p>
+
+  <h3>Week 1: foundations</h3>
+  <ul class="check">
+    <li><b>Probability basics:</b> random variables, expectation, conditional probability, indicator variables. <span class="tag must">must</span> <span class="tag">3–4 h</span></li>
+    <li><b>Expected value of a bet</b> and deriving <span class="m">τ = b/(a+b)</span> yourself on paper. Re-derive the never-skip proposition until it's automatic. <span class="tag must">must</span> <span class="tag">2 h</span></li>
+    <li><b>Softmax and temperature:</b> why dividing by T keeps the argmax; what large/small T does. <span class="tag must">must</span> <span class="tag">1 h</span></li>
+    <li><b>Train / calibration / test splits</b> and why you never tune on the test set. <span class="tag must">must</span> <span class="tag">1 h</span></li>
+  </ul>
+
+  <h3>Week 2: calibration</h3>
+  <ul class="check">
+    <li><b>Calibration and reliability diagrams.</b> Read Guo et al. (2017), “On Calibration of Modern Neural Networks”, sections 1–4. <span class="tag must">must</span> <span class="tag">3 h</span></li>
+    <li><b>ECE, Brier score, log loss:</b> compute each by hand for 3–4 toy questions. <span class="tag must">must</span> <span class="tag">2 h</span></li>
+    <li><b>Temperature scaling vs. isotonic regression:</b> why isotonic can overfit with ~800 points. <span class="tag">1–2 h</span></li>
+    <li><b>Calibration vs. sharpness vs. accuracy:</b> the “always say 25%” example. <span class="tag must">must</span> <span class="tag">30 min</span></li>
+  </ul>
+
+  <h3>Week 3: abstention, conformal, statistics</h3>
+  <ul class="check">
+    <li><b>Chow's reject rule (1970):</b> just the idea “abstain below a threshold”. <span class="tag">1 h</span></li>
+    <li><b>Conformal prediction:</b> Angelopoulos &amp; Bates, “A Gentle Introduction to Conformal Prediction”, sections 1–2. Be able to explain the coverage guarantee intuitively. <span class="tag must">must</span> <span class="tag">3 h</span></li>
+    <li><b>Bootstrap confidence intervals:</b> how resampling works and what a 95% interval means. <span class="tag must">must</span> <span class="tag">1–2 h</span></li>
+    <li><b>Exchangeability</b> (roughly “the order of data doesn't matter”): needed for the conformal guarantee. <span class="tag">30 min</span></li>
+  </ul>
+
+  <h3>Week 4: the AI side and your own pipeline</h3>
+  <ul class="check">
+    <li><b>What an LLM is</b> at a high level: tokens, transformer, next-token prediction, fine-tuning. <span class="tag">2 h</span></li>
+    <li><b>Decision models / Decider-2B:</b> read its model card. Know: 2B parameters, fine-tuned from Qwen3.5-2B, one forward pass, shipped T = 2.465, Apache-2.0. <span class="tag must">must</span> <span class="tag">1 h</span></li>
+    <li><b>JEEBench and MILU papers:</b> abstracts and main findings only. <span class="tag">1 h</span></li>
+    <li><b>Your own code:</b> walk through <code>build_dataset.py</code>, <code>modal_run.py</code>, <code>analysis.py</code>. Know what each output file is. <span class="tag must">must</span> <span class="tag">3 h</span></li>
+    <li><b>Your numbers:</b> memorise the headline ones in the Results section above. <span class="tag must">must</span> <span class="tag">1 h</span></li>
+    <li><b>Limitations:</b> one model, three exams, small JEE Advanced set, community data, English only. Say them before the examiner does. <span class="tag must">must</span> <span class="tag">30 min</span></li>
+  </ul>
+</section>
+
+<section id="viva">
+  <h2><span class="num">8</span>Likely viva questions</h2>
+  <p class="lead">Click to see a suggested answer. Practise saying them out loud.</p>
+
+  <details><summary>Explain your thesis in one minute.</summary>
+  <p>Negative marking turns every MCQ into a bet. The best rule is to answer only when your chance of being right exceeds b/(a+b), but that needs honest probabilities. I tested a new calibrated “decision model”, Decider-2B, on 1,680 JEE and UPSC questions. I showed mathematically that under these exams' schemes a calibrated four-option model should never skip, and the experiments confirmed it. The model's probabilities were reasonably honest, and when I made the penalty harsher, using them to skip turned losses into gains.</p></details>
+
+  <details><summary>Derive the threshold τ.</summary>
+  <p>Expected mark of answering is a·p − b·(1−p). Set it greater than 0: a·p + b·p &gt; b, so p &gt; b/(a+b).</p></details>
+
+  <details><summary>Why should a calibrated model never skip on JEE or UPSC?</summary>
+  <p>The top of four probabilities is at least 1/4 because the maximum is at least the average. For these exams τ ≤ 1/4. So the top confidence always clears τ.</p></details>
+
+  <details><summary>Then why is the thesis interesting if the answer is “never skip”?</summary>
+  <p>Three reasons. It's a clean, checkable prediction, and the data confirmed it. It tells you that any gain from skipping on real exams means the model is miscalibrated. And it identifies exactly when abstention starts to matter (penalty ratio above 1/(K−1)), where we then showed large gains.</p></details>
+
+  <details><summary>What is calibration, and how did you measure it?</summary>
+  <p>Stated confidence matches actual accuracy. I used ECE with 15 bins, plus Brier score and log loss, and reliability diagrams.</p></details>
+
+  <details><summary>Does temperature scaling change accuracy? Why not?</summary>
+  <p>No. Dividing all scores by the same positive T keeps their order, so the top option is unchanged. Only the confidences change.</p></details>
+
+  <details><summary>Why did isotonic regression do worse than temperature scaling?</summary>
+  <p>Isotonic regression is a flexible step function, so with only ~840 tuning questions it fits noise. Temperature scaling has one parameter and is much harder to overfit.</p></details>
+
+  <details><summary>Why only one model and one run? Isn't that weak?</summary>
+  <p>The model is deterministic: the same input always gives the same output, so repeating the run gives identical numbers. The real uncertainty is in which questions were sampled, and bootstrap intervals capture that. Comparing more models is listed as future work.</p></details>
+
+  <details><summary>Could the model have seen these questions during training?</summary>
+  <p>Possibly. That's why I kept the 2025–26 UPSC papers as a “fresh” subset. Accuracy there was 45.5% vs 52.0% on older papers. That's a drop, but the intervals overlap, so the evidence of memorisation is weak.</p></details>
+
+  <details><summary>Why is maths accuracy near chance?</summary>
+  <p>A decision model gives its answer in one forward pass without writing out working. Multi-step calculations need intermediate steps, which it can't do. Its model card warns about this.</p></details>
+
+  <details><summary>What does conformal prediction guarantee, and what assumption does it need?</summary>
+  <p>The set contains the correct answer with probability at least 1−α, on average over questions. It needs calibration and test questions to be exchangeable, roughly “drawn from the same distribution”. It doesn't guarantee anything per individual question.</p></details>
+
+  <details><summary>What is a bootstrap confidence interval?</summary>
+  <p>Resample the test questions with replacement 1,000 times, recompute the statistic each time, and take the 2.5th and 97.5th percentiles.</p></details>
+
+  <details><summary>Why did you drop NEET?</summary>
+  <p>The public NEET collections I found had corrupted option text or questions stored as images. Using them would have added noise from data errors, not from the model.</p></details>
+
+  <details><summary>What would you do next?</summary>
+  <p>Compare several decision models and a chatbot LLM, add NEET/GATE/SSC from official papers, test Hindi vs English, fit a temperature per exam, and handle multi-correct questions with partial marks.</p></details>
+</section>
+
+<section id="glossary">
+  <h2><span class="num">9</span>Glossary</h2>
+  <table>
+    <tr><td><b>Abstention</b></td><td>Choosing not to answer (skipping).</td></tr>
+    <tr><td><b>Calibration half</b></td><td>The 839 questions used only for tuning (temperature, isotonic, q̂, t*).</td></tr>
+    <tr><td><b>Confidence ĉ</b></td><td>Probability the model gives to its top option.</td></tr>
+    <tr><td><b>Coverage</b></td><td>Fraction of questions whose correct answer is inside the conformal set.</td></tr>
+    <tr><td><b>ECE</b></td><td>Expected calibration error: average gap between confidence and accuracy.</td></tr>
+    <tr><td><b>Oracle</b></td><td>Imaginary policy that answers only questions the model gets right; an upper bound.</td></tr>
+    <tr><td><b>Penalty ratio r</b></td><td>b/a. Skipping can matter only when r &gt; 1/3 for four options.</td></tr>
+    <tr><td><b>Reliability diagram</b></td><td>Plot of accuracy against confidence per bin; the diagonal is perfect.</td></tr>
+    <tr><td><b>Sharpness</b></td><td>How far from uniform the probabilities are; separates right from wrong answers.</td></tr>
+    <tr><td><b>Shipped temperature</b></td><td>T = 2.465, the value Decider-2B uses by default.</td></tr>
+    <tr><td><b>τ (tau)</b></td><td>Break-even confidence b/(a+b).</td></tr>
+  </table>
+</section>
+
+<footer>Made alongside the thesis and slides. Every number here comes from the same single model run reported in the thesis.</footer>
+</main>
+
+<script>
+const sel=document.getElementById('scheme'), sl=document.getElementById('conf');
+function upd(){
+  const [a,b]=sel.value.split(',').map(Number), c=sl.value/100, tau=b/(a+b), ev=a*c-b*(1-c);
+  document.getElementById('cv').textContent=sl.value+'%';
+  document.getElementById('tau').textContent=(tau*100).toFixed(1)+'%';
+  document.getElementById('ev').textContent=(ev>=0?'+':'')+ev.toFixed(3);
+  const v=document.getElementById('verdict');
+  if(ev>0){v.className='verdict go';v.textContent='Attempt: expected mark is positive.'+(tau<=0.25?' (With this scheme every four-option question clears τ.)':'');}
+  else if(ev===0){v.className='verdict';v.textContent='Indifferent: attempting and skipping are worth the same on average.';}
+  else{v.className='verdict skip';v.textContent='Skip: attempting loses marks on average.';}
+}
+sel.oninput=upd; sl.oninput=upd; upd();
+</script>
+</body>
+</html>

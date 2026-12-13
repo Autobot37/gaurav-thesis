@@ -1,0 +1,75 @@
+\chapter{Data and Experimental Setup}
+\label{Chapter4}
+\lhead{Chapter 4. \emph{Data and Experimental Setup}}
+
+\section{Data sources}
+
+\paragraph{JEE Advanced.} From JEEBench \citep{arora2023jeebench} (MIT licence) we take the 110 single-correct MCQs of 2016--2023. Their options are written inline as \texttt{(A)}~\dots~\texttt{(D)}; we split them out automatically, which worked for 95 questions.
+
+\paragraph{JEE Main.} From a public collection of JEE Main past questions with answer keys \citep{jeemaindata}, we take the online papers of 2019--2024. After cleaning, 1{,}330 single-correct MCQs remained, from which we drew a fixed-seed random sample of 200 per subject (physics, chemistry, mathematics).
+
+\paragraph{UPSC Prelims.} From an archive of General Studies Paper~I questions with official answer keys \citep{upscdata}, we take the ten papers of 2017--2026 (about 100 questions each). Each question is tagged with a subject area such as polity, economy or environment.
+
+NEET was planned but dropped: the public NEET collections we examined had corrupted option text or stored questions as images.
+
+\section{Cleaning and splitting}
+
+We kept a question only if it had exactly four distinct, non-empty options and one correct answer, and did not refer to a figure or diagram. HTML was stripped and mathematics kept as \LaTeX. Near-duplicate questions were removed. Each question is stored with its exam, year, subject, options, answer and marking scheme.
+
+The 1{,}680 questions were split 50/50 into a \emph{calibration} half and a \emph{test} half, stratified by exam, with a fixed random seed (42). The calibration half is used only to fit the temperature, the isotonic map, the conformal threshold $\hat q$ and a data-driven skip threshold. \textbf{All reported results use the test half.}
+
+\begin{table}[htbp]
+\centering
+\caption{Final dataset: number of questions, split, years, median question length in words, average option length, and number of questions containing \LaTeX\ mathematics.}
+\label{tab:dataset}
+\resizebox{\textwidth}{!}{\inputtable{T0_dataset}}
+\end{table}
+
+\paragraph{Contamination check.} Old papers may be in the base model's training data. The UPSC 2025 and 2026 papers (200 questions) are the most recent and the least likely to be in that data, so we keep them as a \emph{fresh} subset and compare them with the older UPSC papers.
+
+\section{Model and prompt}
+
+We use Decider-2B at Hugging Face revision \texttt{7614a6c}, loaded with the official \texttt{decider-ai} library (version 1.10.0) in \texttt{bfloat16}. Every question is given in the same zero-shot format:
+\begin{itemize}
+\item \textbf{State:} the question stem.
+\item \textbf{Question:} ``Which option is the correct answer to this exam question?''
+\item \textbf{Options:} the four option texts, in their original order.
+\end{itemize}
+For each question we save two probability vectors in the same run: the raw output at $T = 1$, and the output at the shipped temperature $T = 2.465$, which is what a user normally receives. We checked that the second is exactly the first rescaled by~\eqref{eq:softmax} (maximum difference $10^{-7}$).
+
+\section{Running the model}
+
+Inference ran on one NVIDIA L4 GPU through the Modal cloud platform \citep{modal}. All 1{,}680 questions, at both temperatures, took 321 seconds. In a 20-question test, processing questions in batches of eight changed some probabilities by up to 0.059 because of padding, so the full run processed one question at a time. Because the model does not sample, one run is enough; there is no seed to vary.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.5cm,
+  box/.style={draw=black!60, rounded corners=3pt, minimum height=1.0cm, text width=2.3cm, align=center, font=\small, fill=black!3},
+  gpu/.style={box, fill=blue!8, draw=blue!60},
+  arr/.style={-{Stealth[length=2mm]}, thick, black!70}]
+\node[box] (src) {Exam sources};
+\node[box, right=of src] (clean) {Clean \& split\\ \footnotesize 1{,}680 questions};
+\node[gpu, right=of clean] (run) {Decider-2B\\ \footnotesize one GPU run};
+\node[box, right=of run] (cache) {Saved\\ probabilities};
+\node[box, below=0.8cm of cache] (fit) {Fit on\\ calibration half};
+\node[box, left=of fit] (eval) {Evaluate on\\ test half};
+\node[box, left=of eval] (out) {Tables \&\\ figures};
+\draw[arr] (src) -- (clean); \draw[arr] (clean) -- (run); \draw[arr] (run) -- (cache);
+\draw[arr] (cache) -- (fit); \draw[arr] (fit) -- (eval); \draw[arr] (eval) -- (out);
+\end{tikzpicture}
+\caption{Experimental pipeline. Only the shaded step uses a GPU; everything after it reads the saved probabilities on a CPU.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Experiments}
+
+All experiments reuse the saved probabilities. We compare four sources of confidence: \emph{raw} ($T = 1$), \emph{shipped} ($T = 2.465$), \emph{temperature-scaled} ($T^\star$ fitted on the calibration half) and \emph{isotonic}. All four give the same answers, so accuracy is the same for all of them.
+
+\begin{description}
+\item[E1 Accuracy (RQ1):] by exam and subject; fresh versus older UPSC papers.
+\item[E2 Calibration (RQ2):] ECE, Brier score, log loss and reliability diagrams, before and after recalibration.
+\item[E3 Marks (RQ3):] marks under the real schemes for four policies: answer everything; the threshold rule~\eqref{eq:tau}; a threshold $t^\star$ chosen to maximise marks on the calibration half; and an \emph{oracle} that answers only the questions the model gets right (an upper bound).
+\item[E4 Penalty sweep (RQ3):] expected marks per question as the penalty ratio $r$ grows from 0 to 1.5, using~\eqref{eq:sweep}.
+\item[E5 Conformal sets (RQ4):] coverage and set size per exam at $\alpha = 0.10$ and $0.05$.
+\end{description}

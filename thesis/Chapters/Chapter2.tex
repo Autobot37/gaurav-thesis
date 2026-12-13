@@ -1,0 +1,34 @@
+\chapter{Background and Related Work}
+\label{Chapter2}
+\lhead{Chapter 2. \emph{Background and Related Work}}
+
+\section{Decision models}
+
+A conventional large language model (LLM) generates text. To use it for an MCQ, one must parse the chosen letter from its output, read the probabilities of the letters \texttt{A}--\texttt{D}, or ask it to state its confidence. Each route has problems: parsing throws away uncertainty, letter probabilities depend on option order \citep{zheng2024selectors}, and stated confidence tends to be coarse and overconfident \citep{xiong2024, tian2023justask}.
+
+A \emph{decision model} skips text generation. It takes a \emph{state} (the situation, here the question stem) and a typed question with an explicit list of options, and returns a probability for each option from a single forward pass. The output is deterministic, and the probabilities are tuned to be calibrated.
+
+We study \textbf{Decider-2B} \citep{decider2b}, an open-weight (Apache-2.0) decision model released in September 2026, at its twelfth revision (v12, 20 October 2026). It is fine-tuned from the Qwen3.5-2B base model \citep{yang2025qwen3} and its weights take about 3.8\,GB. It computes a score $z_k$ for each option and returns
+\begin{equation}
+p_k = \frac{e^{z_k/T}}{\sum_{j} e^{z_j/T}},
+\label{eq:softmax}
+\end{equation}
+with temperature $T = 2.465$ in the shipped configuration. Its model card warns that one forward pass does not reason step by step, so it cannot be expected to solve multi-step problems.
+
+\section{Language models on Indian exams}
+
+\citet{arora2023jeebench} built \textbf{JEEBench}, 515 JEE Advanced problems from 2016--2023. The best model of the time, GPT-4, scored below 40\%, failing mostly on multi-step algebra. JEEBench also noted that negative marking matters and proposed using agreement among several sampled answers to decide when to answer. \citet{verma2025milu} built \textbf{MILU}, about 85{,}000 MCQs from Indian exams in eleven languages, and found that models do worse on India-specific knowledge. Neither benchmark measures calibration under an official marking scheme.
+
+\section{Calibration}
+
+A model is \emph{calibrated} if, among answers given with confidence $c$, a fraction $c$ is correct \citep{degroot1983}. \citet{guo2017calibration} showed that modern neural networks are usually \emph{overconfident}, and that a single parameter, a temperature $T$ in~\eqref{eq:softmax}, fixes most of this without changing any prediction. Isotonic regression \citep{zadrozny2002} is a more flexible alternative. Calibration is measured by the expected calibration error (ECE) \citep{naeini2015ece}, the Brier score \citep{brier1950} and the log loss. For LLMs, \citet{kadavath2022} found that pretrained models are fairly calibrated on MCQs, but instruction tuning can damage this.
+
+\section{Abstention and conformal prediction}
+
+\citet{chow1970} showed that when wrong answers cost more than abstaining, the best rule is to abstain when the top probability is below a fixed threshold. Negative marking is exactly this setting. \citet{kalai2025hallucinate} recently argued that benchmarks which give no credit for ``I don't know'' encourage models to guess, and that wrong answers should be penalised, as negative marking does.
+
+\emph{Conformal prediction} \citep{vovk2005, angelopoulos2021gentle} returns a \emph{set} of options that contains the right answer with a chosen probability, such as 90\%, under very weak assumptions. \citet{kumar2023conformal} applied it to LLM multiple-choice answering. A set of one option is a confident answer; a set of all four is the model saying it does not know.
+
+\section{Gap}
+
+No previous work has tested a decision model, whose whole purpose is calibrated probabilities, on Indian exam questions under their official marking schemes, or asked when skipping can help under those schemes.
