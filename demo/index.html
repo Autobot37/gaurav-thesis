@@ -50,6 +50,14 @@ button.go:disabled{opacity:.55;cursor:wait}
 .verdict{border-radius:10px;padding:12px 14px;font-weight:700;font-size:17px}
 .verdict.go{background:#e1f6f0;color:#0b6b55}
 .verdict.skip{background:#fdece4;color:#9a3d12}
+.howto{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:6px 0 4px}
+.howto h2{margin-bottom:6px}
+.howto p{margin:6px 0}
+.howto ol{margin:8px 0;padding-left:22px}
+.howto li{margin:5px 0}
+.howto .punch{border-left:4px solid var(--blue);padding-left:12px;margin-top:10px}
+.hundred{margin-top:10px;background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+.hundred .math{font-variant-numeric:tabular-nums;color:var(--ink2);margin-top:4px}
 .set{margin-top:12px;font-size:15px}
 .set span.pill{display:inline-block;background:#eef5fd;color:#1b5fae;border-radius:6px;padding:1px 8px;margin-right:4px;font-weight:700}
 h2{font-size:18px;color:var(--navy);margin:0 0 10px}
@@ -73,6 +81,18 @@ footer a{color:var(--blue)}
   <h1>Attempt or skip?</h1>
   <p class="sub">Give an AI decision model an exam question. It returns a probability for each option, and the demo explains what that means under JEE and UPSC negative marking.</p>
 </header>
+
+<section class="howto">
+  <h2>How to read this</h2>
+  <p>In JEE and UPSC a wrong answer <b>costs</b> marks, so for every question you must decide: <b>answer, or leave it blank?</b> This demo shows how an AI that says how sure it is can make that decision.</p>
+  <ol>
+    <li><b>Confidence</b>: how sure the model is of its top answer. 30% means: of questions where it says 30%, it gets about 30 in 100 right.</li>
+    <li><b>Expected marks</b>: what answering earns <i>on average</i>. Blank always earns 0.</li>
+    <li><b>Skip threshold</b>: the confidence where answering just breaks even. Above it, answering gains marks on average; below it, it loses marks.</li>
+    <li><b>Verdict</b>: Attempt if confidence is above the threshold, otherwise Skip.</li>
+  </ol>
+  <p class="punch"><b>The thesis's main finding:</b> with four options the top answer is always at least 25% likely, and the real JEE and UPSC thresholds are 20–25%. So under the real marking the answer is <b>always “Attempt”</b>. Set Marking to <b>Harsh (+1 / −1)</b> to see when skipping starts to matter.</p>
+</section>
 
 <div class="chips" id="chips"></div>
 <p class="hint">Examples come from the thesis test set, with the results from the thesis run. Edit anything, or write your own question, to run the model live.</p>
@@ -111,6 +131,7 @@ footer a{color:var(--blue)}
     <div class="tile"><div class="v" id="tEv"></div><div class="l">Expected marks if attempted</div></div>
   </div>
   <div class="verdict" id="verdict"></div>
+  <div class="hundred" id="hundred"></div>
   <div class="set" id="set"></div>
 </section>
 
@@ -216,6 +237,13 @@ function render(raw, ex, secs){
   $("verdict").className = "verdict " + (go?"go":"skip");
   $("verdict").textContent = go ? `Attempt (${L[k]}): on average this earns ${sgn(ev)} marks, which beats 0 for skipping.`
                                 : `Skip: attempting would lose ${Math.abs(ev).toFixed(2)} marks on average.`;
+  const N = 1000, nR = Math.round(c*N), nW = N-nR, tot = Math.round(nR*a - nW*b);
+  const num = x => Math.abs(x-2/3)<1e-9 ? "⅔" : String(+x.toFixed(2));
+  const big = x => x.toLocaleString("en-IN");
+  $("hundred").innerHTML = `<b>In plain numbers:</b> if the model answered 1,000 questions where it is this sure (${fmt(c,1)}), ` +
+    `it would get about <b>${big(nR)} right</b> and <b>${big(nW)} wrong</b>.` +
+    `<div class="math">${big(nR)} × (+${num(a)}) ${nW?`− ${big(nW)} × ${num(b)}`:""} = <b>${tot>=0?"+":"−"}${big(Math.abs(tot))} marks</b> (${sgn(tot/N)} per question), against <b>0</b> for leaving all 1,000 blank` +
+    ` → ${tot>0?"answering wins.":tot<0?"leaving them blank wins.":"it's a tie."}</div>`;
   $("set").innerHTML = `90% answer set: ${set.map(i=>`<span class="pill">${L[i]}</span>`).join("")} <span style="color:var(--muted)">(${set.length} of 4 options)</span>`;
   $("result").hidden = false;
 
