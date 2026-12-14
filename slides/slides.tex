@@ -1,19 +1,21 @@
-\documentclass[10pt,aspectratio=169]{beamer}
+\documentclass[11pt,aspectratio=169]{beamer}
 \usetheme[progressbar=frametitle, numbering=fraction, block=fill]{metropolis}
 \usepackage[sfdefault,lining]{FiraSans}
-\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage{tcolorbox}
 \graphicspath{{figures/}}
 
-% ---------------------------------------------------------------- colours (same validated palette as the figures)
+% ---------------------------------------------------------------- colours (same palette as the figures)
 \definecolor{ink}{HTML}{191919}
 \definecolor{navy}{HTML}{14213D}
 \definecolor{cblue}{HTML}{257DE0}
 \definecolor{corange}{HTML}{F47230}
 \definecolor{caqua}{HTML}{00B894}
+\definecolor{cgreen}{HTML}{0B6B55}
+\definecolor{cred}{HTML}{9A3D12}
 \definecolor{soft}{HTML}{F3F6FB}
 \setbeamercolor{frametitle}{bg=navy, fg=white}
 \setbeamercolor{progress bar}{fg=cblue, bg=cblue!20}
@@ -22,22 +24,18 @@
 \setbeamercolor{block title}{bg=cblue!15, fg=navy}
 \setbeamercolor{block body}{bg=soft}
 \setbeamercolor{block title example}{bg=caqua!18, fg=navy}
-\setbeamercolor{block title alerted}{bg=corange!18, fg=navy}
 \setbeamercolor{title separator}{fg=cblue}
 \setbeamercolor{background canvas}{bg=white}
 \setbeamertemplate{itemize item}{\color{cblue}$\blacktriangleright$}
 \setbeamertemplate{itemize subitem}{\color{cblue}--}
 
-\newcommand{\E}{\mathbb{E}}
-\renewcommand{\P}{\mathbb{P}}
-\newcommand{\1}{\mathbf{1}}
-\newcommand{\pv}{\bm{p}}
-\newcommand{\conf}{\hat{c}}
-\newcommand{\yhat}{\hat{y}}
-\newcommand{\keybox}[1]{\begin{tcolorbox}[colback=cblue!8, colframe=cblue, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt]#1\end{tcolorbox}}
+\newcommand{\keybox}[1]{\begin{tcolorbox}[colback=cblue!8, colframe=cblue, boxrule=0.6pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt]\raggedright #1\end{tcolorbox}}
+\newcommand{\bignum}[3]{\begin{minipage}[t]{0.31\textwidth}\centering{\fontsize{22}{26}\selectfont\bfseries\color{#1}#2}\\[3pt]\small #3\end{minipage}}
+\newcommand{\good}[1]{{\color{cgreen}\textbf{#1}}}
+\newcommand{\bad}[1]{{\color{cred}\textbf{#1}}}
 
 \title{Calibrated Abstention}
-\subtitle{Evaluating an AI Decision Model under Negative Marking\\ in Indian Competitive Examinations}
+\subtitle{When should an AI skip a question\\ in JEE and UPSC?}
 \author{Gaurav Kumar}
 \institute{B.Tech.\ Project \quad$\cdot$\quad Department of Mathematics, National Institute of Technology Patna\\[2pt]
 Roll No.\ 2253012 \quad$\cdot$\quad Supervisors: Dr.\ Moitri Sen and Dr.\ Bhanuman Barman}
@@ -55,536 +53,447 @@ Roll No.\ 2253012 \quad$\cdot$\quad Supervisors: Dr.\ Moitri Sen and Dr.\ Bhanum
 \end{frame}
 
 % =====================================================================
-\section{Motivation}
+\section{The problem}
 
-\begin{frame}{Attempt or skip?}
-\begin{columns}[T]
-\begin{column}{0.55\textwidth}
+\begin{frame}{The question every student faces}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
 \begin{itemize}
-\item JEE and UPSC Prelims use \alert{negative marking}: $+a$ for right, $-b$ for wrong, $0$ for blank.
-\item Every MCQ is a small \textbf{decision problem}.
-\item For a model that outputs a probability $p$ of being right:
-\[
-\E[\text{mark}] = a\,p - b\,(1-p) \;>\; 0 \iff p > \tau = \frac{b}{a+b}.
-\]
-\item This rule works \alert{only if $p$ is calibrated}: answers given with confidence $0.7$ must be right $70\%$ of the time.
+\item In JEE and UPSC Prelims, a wrong answer \alert{costs marks}.
+\item So for every question you are unsure about, you must decide:
+\end{itemize}
+\vspace{6pt}
+\begin{center}
+{\Large\bfseries\color{navy} Guess, or leave it blank?}
+\end{center}
+\vspace{6pt}
+\begin{itemize}
+\item Guessing too much loses marks. Skipping too much leaves marks on the table.
 \end{itemize}
 \end{column}
-\begin{column}{0.42\textwidth}
-\keybox{\textbf{Question of this thesis.}\\[3pt]
-Can a new class of models that are \emph{built} to give calibrated probabilities, \textbf{decision models}, be trusted to decide when to skip on real Indian exams?}
+\begin{column}{0.47\textwidth}
+\centering
+\begin{tabular}{lccc}
+\toprule
+& Right & Wrong & Blank \\
+\midrule
+JEE Main & \good{+4} & \bad{$-1$} & 0 \\
+JEE Advanced & \good{+3} & \bad{$-1$} & 0 \\
+UPSC Prelims & \good{+2} & \bad{$-\frac23$} & 0 \\
+\bottomrule
+\end{tabular}
 \end{column}
 \end{columns}
 \end{frame}
 
-\begin{frame}{Decision models}
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
+\begin{frame}{What if an AI told you how sure it was?}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
 \begin{itemize}
-\item Input: a \textbf{state} (text) and a \textbf{typed question} with an explicit option list.
-\item Output: a \textbf{probability distribution} over the options from \textbf{one forward pass}. No text is generated, so there is no sampling and nothing to parse.
-\item Probabilities are temperature-tuned to be calibrated.
+\item A new kind of AI, a \textbf{decision model}, does not write text.
+\item It reads a question and its options and gives a \textbf{percentage for each option}: how likely it thinks each one is correct.
+\item We used \textbf{Decider-2B}, a free, open model released in 2026.
 \end{itemize}
 \vspace{4pt}
-\textbf{Model studied: Decider-2B (v12)}
-\begin{itemize}
-\item open weights (Apache-2.0), fine-tuned from Qwen3.5-2B
-\item revision \texttt{7614a6c}, released 20 Oct 2026
-\item $\pv = \mathrm{softmax}(\bm z / T)$, shipped $T = 2.465$
-\end{itemize}
+If those percentages are \textbf{honest}, they should tell us when a guess is worth it.
 \end{column}
 \begin{column}{0.45\textwidth}
 \centering
-\begin{tikzpicture}[node distance=0.45cm, box/.style={draw=cblue, rounded corners=3pt, fill=cblue!7, text width=4.6cm, align=left, font=\footnotesize, inner sep=5pt}]
-\node[box] (s) {\textbf{State:} ``A bond whose proceeds finance both environmental and social projects is called:''};
-\node[box, below=of s] (q) {\textbf{Question:} Which option is the correct answer?\\ \textbf{Options:} Green / Social / Sustainability / Sovereign bond};
-\node[box, below=of q, fill=corange!10, draw=corange] (o) {\textbf{Output:} $(0.90,\ 0.03,\ 0.06,\ 0.02)$};
-\draw[-{Stealth}, thick, ink!60] (s) -- (q); \draw[-{Stealth}, thick, ink!60] (q) -- (o);
+\begin{tikzpicture}[node distance=0.4cm, box/.style={draw=cblue, rounded corners=3pt, fill=cblue!7, text width=5.6cm, align=left, font=\small, inner sep=6pt}]
+\node[box] (q) {\textbf{Question:} What is Cas9 protein, often in the news?\\[2pt]
+(A) molecular scissors for gene editing\\ (B) a biosensor \quad (C) a pest-resistance gene\\ (D) a herbicide};
+\node[box, below=of q, fill=corange!10, draw=corange] (o) {\textbf{AI says:}\enspace A \textbf{96\%}\enspace B 2\%\enspace C 1\%\enspace D 1\%};
+\draw[-{Stealth}, thick, ink!60] (q) -- (o);
 \end{tikzpicture}
 \end{column}
 \end{columns}
 \end{frame}
 
-\begin{frame}{Research questions}
-\begin{tabular}{p{1.1cm}p{12cm}}
-\toprule
-\textbf{RQ1} & How \textbf{accurate} is the decision model on Indian exam MCQs, by exam and subject? \\[3pt]
-\textbf{RQ2} & Are its probabilities \textbf{calibrated}, and does post-hoc \textbf{recalibration} help? \\[3pt]
-\textbf{RQ3} & Does a probability-based \textbf{skip rule} raise marks under the real schemes, and under harsher ones? \\[3pt]
-\textbf{RQ4} & Can \textbf{conformal prediction} give small answer sets with guaranteed coverage? \\
-\bottomrule
-\end{tabular}
-
-\vspace{10pt}
-\keybox{\textbf{Design constraint:} one model, one deterministic run on one GPU (NVIDIA L4 on Modal). All experiments reuse the cached probabilities. Uncertainty comes from bootstrap resampling over questions.}
+\begin{frame}{What this thesis asks}
+\begin{enumerate}
+\setlength\itemsep{10pt}
+\item \textbf{How good is it?} How many real JEE and UPSC questions does the AI get right?
+\item \textbf{Is it honest?} When it says ``70\% sure'', is it right about 70\% of the time?
+\item \textbf{Should it skip?} Can its percentages tell it when to leave a question blank, and does that earn more marks?
+\item \textbf{Can it give a shortlist?} Instead of one answer, can it give a small list that almost always contains the right one?
+\end{enumerate}
 \end{frame}
 
 % =====================================================================
-\section{Mathematical framework}
+\section{The idea}
 
-\begin{frame}{The skip threshold}
-\begin{itemize}
-\item Each question has $K=4$ options. The model gives probabilities $p_1,\dots,p_4$ (they sum to 1).
-\item Its answer is the most likely option; its \textbf{confidence} is $\hat c = \max_k p_k$.
-\end{itemize}
-\vspace{4pt}
-If the probabilities are honest, answering earns on average
-\[
-\E[\text{mark}] = a\,\hat c - b\,(1-\hat c).
-\]
-Skipping earns $0$. So answer only when this is positive:
-\keybox{\centering $\displaystyle \hat c \;>\; \tau = \frac{b}{a+b}$ \qquad (the \textbf{skip threshold})}
-\end{frame}
-
-\begin{frame}{The real marking schemes}
-\centering
-\begin{tabular}{lccccc}
-\toprule
-Exam (MCQ section) & $+a$ & $-b$ & $r=b/a$ & $\tau = b/(a+b)$ & Blind guess \\
-\midrule
-JEE Main & 4 & 1 & 0.25 & \alert{0.20} & $+0.25$ \\
-JEE Advanced & 3 & 1 & 0.33 & \alert{0.25} & $0$ \\
-UPSC Prelims GS-I & 2 & 2/3 & 0.33 & \alert{0.25} & $0$ \\
-\bottomrule
-\end{tabular}
-
-\vspace{14pt}
-\keybox{Notice: in every exam $\tau \le 0.25$. But the top probability of four options is \textbf{always} $\ge 0.25$\,\dots}
-\end{frame}
-
-\begin{frame}{Key result: a calibrated model should never skip here}
-\begin{block}{Proposition}
-If $\tau \le 1/K$ (equivalently, a blind guess is worth $\ge 0$), the threshold rule answers \textbf{every} question.
-\end{block}
-\textit{Proof.} Four probabilities add up to 1, so the largest is at least the average: $\hat c \ge \tfrac14 \ge \tau$. \hfill$\square$
+\begin{frame}{When is a guess worth it? A worked example}
+JEE Main: \good{+4} if right, \bad{$-1$} if wrong. Suppose you are \textbf{30\% sure}.
 
 \vspace{8pt}
-\begin{exampleblock}{Consequence}
-On JEE Main, JEE Advanced and UPSC, a model with honest probabilities should answer everything.
+Picture 10 such questions:
 \begin{itemize}
-\item Skipping can only help if the model is \textbf{miscalibrated}.
-\item Skipping starts to matter only for harsher penalties: $r = b/a > 1/3$.
+\item about \textbf{3 right}: \good{+12} marks
+\item about \textbf{7 wrong}: \bad{$-7$} marks
+\item total: \textbf{+5 marks}, versus \textbf{0} for leaving all 10 blank
 \end{itemize}
-\end{exampleblock}
+\keybox{So at 30\% sure, guessing \textbf{wins}. It earns half a mark per question on average. We call this the \textbf{expected marks}.}
 \end{frame}
 
-\begin{frame}{Calibration: are the probabilities honest?}
+\begin{frame}{The break-even point}
+At some confidence, guessing exactly breaks even. For JEE Main it is \textbf{20\%}:
+\begin{center}
+10 questions at 20\% sure \;$\Rightarrow$\; 2 right (\good{+8}) and 8 wrong (\bad{$-8$}) \;$\Rightarrow$\; \textbf{0}
+\end{center}
+\vspace{4pt}
 \begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\textbf{Calibrated} = among answers given with confidence $0.7$, about 70\% are right.
-
-\vspace{6pt}
-\textbf{Expected calibration error}: put questions into 15 bins by confidence and average the gaps
-\[
-\mathrm{ECE} = \sum_{m} \frac{|B_m|}{n}\,\big|\,\mathrm{acc}(B_m) - \mathrm{conf}(B_m)\,\big|.
-\]
-$0$ = perfect. We also report the Brier score and log loss.
-\end{column}
-\begin{column}{0.46\textwidth}
-\textbf{Two ways to fix calibration}
+\begin{column}{0.48\textwidth}
 \begin{itemize}
-\item \textbf{Temperature scaling}: $p_k \propto e^{z_k/T}$. Larger $T$ = less extreme probabilities. The top option does not change, so \textbf{accuracy is unchanged}.
-\item \textbf{Isotonic regression}: an increasing map from old confidence to observed accuracy.
+\item \textbf{More sure than this}: answer.
+\item \textbf{Less sure than this}: skip.
 \end{itemize}
-Both are fitted on the calibration half only.
+\vspace{6pt}
+We call it the \textbf{skip threshold}. It is simply
+\[
+\frac{\text{penalty}}{\text{reward} + \text{penalty}}
+\]
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\begin{tabular}{lc}
+\toprule
+Exam & Skip threshold \\
+\midrule
+JEE Main & \alert{\textbf{20\%}} \\
+JEE Advanced & \alert{\textbf{25\%}} \\
+UPSC Prelims & \alert{\textbf{25\%}} \\
+\bottomrule
+\end{tabular}
 \end{column}
 \end{columns}
 \end{frame}
 
-\begin{frame}{Conformal answer sets}
-Instead of one answer, return a \textbf{set} of options:
-\[
-C(x) = \{\,k : p_k(x) \ge 1 - \hat q\,\},
-\]
-where $\hat q$ is about the 90th percentile of $1 - p_{\text{correct}}$ on the calibration half.
-\begin{block}{Guarantee}
-If calibration and test questions come from the same distribution,
-\[
-\P\big(\text{correct answer} \in C(x)\big) \ge 1 - \alpha \qquad (\alpha = 0.10 \Rightarrow 90\%).
-\]
-\end{block}
+\begin{frame}{The surprise: on these exams, never skip}
+\begin{columns}[c]
+\begin{column}{0.55\textwidth}
 \begin{itemize}
-\item Holds for \textbf{any} model. A better model gives \textbf{smaller} sets.
-\item Size 1 = confident answer; size 4 = ``I don't know''.
+\item There are 4 options and the percentages add up to 100\%.
+\item So the AI's favourite option always gets \textbf{at least 25\%}. They can't all be below 25\%.
+\item The skip thresholds are \textbf{20--25\%}.
 \end{itemize}
+\vspace{6pt}
+\keybox{\textbf{Key result.} Under the real JEE and UPSC marking, an AI with honest percentages should \textbf{answer every question}. Skipping never helps.}
+\end{column}
+\begin{column}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.9cm,y=7cm]
+\foreach \i/\h/\l in {0/0.25/A,1/0.25/B,2/0.25/C,3/0.25/D}{
+  \fill[cblue!45] (\i*1.2,0) rectangle ++(0.9,\h);
+  \node[below, font=\small] at (\i*1.2+0.45,0) {\l};
+}
+\draw[corange, dashed, thick] (-0.2,0.25) -- (4.5,0.25) node[right, font=\scriptsize, text=corange, align=left] {skip\\threshold};
+\node[font=\small, align=center] at (2.1,0.42) {Even when the AI has no idea,\\ all four are 25\%, so its top\\ choice still reaches the line};
+\end{tikzpicture}
+\end{column}
+\end{columns}
 \end{frame}
 
-\section{Data and setup}
+\begin{frame}{But only if the AI is honest}
+\begin{columns}[c]
+\begin{column}{0.55\textwidth}
+\begin{itemize}
+\item That result assumes the percentages are \textbf{honest}: when the AI says 30\%, it really is right 30\% of the time.
+\item This is called being \textbf{calibrated}. A good weather forecast is calibrated: on ``30\% rain'' days, it rains on about 30\% of them.
+\item An \bad{overconfident} AI says 80\% but is right only 50\% of the time. Trusting it under negative marking loses marks.
+\end{itemize}
+\end{column}
+\begin{column}{0.4\textwidth}
+\keybox{So the real question becomes:\\[4pt]
+\textbf{Are the AI's percentages honest on Indian exam questions?}\\[4pt]
+If yes, it should answer everything. If not, skipping might help.}
+\end{column}
+\end{columns}
+\end{frame}
 
-\begin{frame}{Dataset: 1{,}680 text-only, single-correct, 4-option MCQs}
+% =====================================================================
+\section{How we tested it}
+
+\begin{frame}{The questions}
 \centering
-\begin{tabular}{lrrrcl}
+\begin{tabular}{lrcl}
 \toprule
-Exam & Questions & Calib. & Test & Years & Source \\
+Exam & Questions & Years & Source \\
 \midrule
-JEE Advanced & 93 & 46 & 47 & 2016--2023 & JEEBench (MIT) \\
-JEE Main & 589 & 294 & 295 & 2019--2024 & HF collection, 200/subject sample \\
-UPSC GS-I & 998 & 499 & 499 & 2017--2026 & Bhavishya PYQ archive \\
+JEE Advanced & 93 & 2016--2023 & JEEBench collection \\
+JEE Main & 589 & 2019--2024 & public past-paper collection \\
+UPSC Prelims (GS Paper I) & 998 & 2017--2026 & public past-paper archive \\
 \midrule
-Total & 1{,}680 & 839 & 841 & & \\
+\textbf{Total} & \textbf{1{,}680} & & \\
 \bottomrule
 \end{tabular}
 
-\vspace{10pt}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\textbf{Cleaning}
+\vspace{12pt}
 \begin{itemize}
-\item 4 distinct options, 1 key
-\item no figures or diagrams
-\item HTML stripped, \LaTeX\ kept
-\item near-duplicates removed
+\item Only questions with \textbf{four options and one correct answer}, and no diagrams.
+\item Split in two halves: one half to \textbf{tune} the method, the other half to \textbf{test} it. Every result shown is from the test half (841 questions).
+\item The newest UPSC papers (2025--26) were kept aside to check the AI hadn't simply memorised old papers.
 \end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\textbf{Splits}
-\begin{itemize}
-\item 50/50 calibration/test, stratified, seed 42
-\item all reported numbers from the \textbf{test} half
-\item UPSC 2025--26 = \textbf{fresh} (contamination check)
-\end{itemize}
-\end{column}
-\end{columns}
 \end{frame}
 
-\begin{frame}{Pipeline: one GPU run, everything else on CPU}
+\begin{frame}{How the experiment ran}
 \centering
-\begin{tikzpicture}[node distance=0.5cm and 0.38cm,
-  box/.style={draw=ink!50, rounded corners=3pt, minimum height=1.15cm, text width=1.95cm, align=center, font=\footnotesize, fill=soft},
+\begin{tikzpicture}[node distance=0.6cm,
+  box/.style={draw=ink!50, rounded corners=3pt, minimum height=1.2cm, text width=2.5cm, align=center, font=\small, fill=soft},
   gpu/.style={box, fill=cblue!12, draw=cblue},
   arr/.style={-{Stealth[length=2mm]}, thick, ink!60}]
-\node[box] (a) {Raw sources\\ \scriptsize JEEBench, JEE Main, UPSC};
-\node[box, right=of a] (b) {Clean \& split\\ \scriptsize 1{,}680 items};
-\node[gpu, right=of b] (c) {\textbf{Decider-2B}\\ \scriptsize L4, bf16, batch 1};
-\node[box, right=of c] (d) {Cached $\pv^{(1)}$, $\pv^{(2.465)}$};
-\node[box, right=of d] (e) {Fit on calib.\\ \scriptsize $T$, isotonic, $\hat q$, $t^\star$};
-\node[box, below=0.9cm of e] (f) {Evaluate on test\\ \scriptsize E1--E5};
-\node[box, left=of f] (g) {Bootstrap CIs\\ \scriptsize $B=1000$};
-\node[box, left=of g] (h) {Tables \& figures};
-\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f); \draw[arr] (f)--(g); \draw[arr] (g)--(h);
+\node[box] (a) {Collect and clean 1{,}680 questions};
+\node[gpu, right=of a] (b) {Run the AI once on every question\\ \scriptsize (one GPU, 5 minutes)};
+\node[box, right=of b] (c) {Save its percentages};
+\node[box, right=of c] (d) {Tune on half,\\ test on the other half};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
 \end{tikzpicture}
 
-\vspace{10pt}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
+\vspace{14pt}
 \begin{itemize}
-\item Full run: \textbf{321 s} of inference for $1{,}680 \times 2$ passes
-\item Saved both raw ($T=1$) and shipped ($T=2.465$) probabilities
+\item The AI gives the \textbf{same answer every time} for the same question, so one run is enough.
+\item To know how much the results could vary, we \textbf{re-sampled the test questions} 1{,}000 times and report the range (``95\% interval'').
 \end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\begin{itemize}
-\item Batching 8 questions shifted probabilities by up to \alert{0.059}, so batch size 1 was used
-\item One deterministic pass means no seeds to vary
-\end{itemize}
-\end{column}
-\end{columns}
 \end{frame}
 
 % =====================================================================
 \section{Results}
 
-\begin{frame}{E1: Accuracy (RQ1)}
+\begin{frame}{1. How good is it?}
 \begin{columns}[c]
 \begin{column}{0.36\textwidth}
 \centering
-\begin{tabular}{lrr}
+{\fontsize{34}{38}\selectfont\bfseries\color{cblue}49\%}\\[2pt]
+\small of test questions right\\ (random guessing: 25\%)
+
+\vspace{12pt}
+\begin{tabular}{lr}
 \toprule
-Exam & $n$ & Acc.\ (\%) \\
-\midrule
-JEE Adv. & 47 & 38.3 \\
-JEE Main & 295 & 43.4 \\
-UPSC GS-I & 499 & 53.5 \\
-\midrule
-\textbf{All} & 841 & \textbf{49.1} \\
-Chance & -- & 25.0 \\
+UPSC Prelims & 54\% \\
+JEE Main & 43\% \\
+JEE Advanced & 38\% \\
 \bottomrule
 \end{tabular}
-
-\vspace{8pt}
-\small 95\% CI (all): $[45.7,\ 52.8]$
 \end{column}
 \begin{column}{0.62\textwidth}
 \includegraphics[width=\textwidth]{F2_subject_accuracy.pdf}
 \end{column}
 \end{columns}
-\vspace{2pt}
-\small \alert{Mathematics is at or near chance} (JEE Main 33\%, JEE Adv.\ 29\%): one forward pass cannot do multi-step computation.
-\end{frame}
-
-\begin{frame}{E1: Contamination and position bias}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\textbf{Fresh UPSC papers}\\[4pt]
-\begin{tabular}{lrrr}
-\toprule
-Subset & $n$ & Acc. & ECE \\
-\midrule
-2017--2024 & 798 & 52.0 & 4.8 \\
-2025--2026 & 200 & 45.5 & 9.4 \\
-\bottomrule
-\end{tabular}
-\begin{itemize}
-\item Accuracy drops 6.5 points, but the CIs overlap.
-\item Mean confidence also falls ($55.5 \to 50.7\%$): the model partly ``knows'' these questions are unfamiliar.
-\end{itemize}
-\end{column}
-\begin{column}{0.47\textwidth}
-\textbf{Answer position (test)}\\[4pt]
-\begin{tabular}{lcccc}
-\toprule
-& A & B & C & D \\
-\midrule
-Gold & 193 & 225 & 229 & 194 \\
-Model & 199 & 253 & 235 & 154 \\
-\bottomrule
-\end{tabular}
-\begin{itemize}
-\item Mild under-use of option D.
-\item Much weaker than the letter bias of generative LLMs, since the model scores option \emph{content}.
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{E2: Reliability diagrams (RQ2)}
-\centering
-\includegraphics[width=\textwidth]{F1_reliability.pdf}
-
 \vspace{4pt}
-\small The raw scores are heavily overconfident. The \textbf{shipped temperature} puts the model close to the diagonal; refitting $T$ on held-out exam questions helps a little more.
+\small Good at facts (UPSC, chemistry), \alert{bad at maths}: close to random guessing. It answers in one step, without working things out.
 \end{frame}
 
-\begin{frame}{E2: Calibration metrics}
-\centering
-\begin{tabular}{lccccc}
-\toprule
-Probabilities & ECE (\%) & Brier & NLL & Mean conf. & Conf.\ when wrong \\
-\midrule
-Raw ($T=1$) & 24.4 & 0.718 & 1.476 & 73.5 & 67.3 \\
-Shipped ($T=2.465$) & 4.8 & 0.620 & 1.152 & 52.5 & 46.3 \\
-\textbf{Refitted ($T^\star=2.875$)} & \textbf{4.0} & \textbf{0.618} & \textbf{1.150} & 49.1 & 43.4 \\
-Isotonic & 6.0 & -- & -- & 45.0 & 36.8 \\
-\bottomrule
-\end{tabular}
-
-\vspace{10pt}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\begin{itemize}
-\item The calibration claim \textbf{largely holds} on an unseen domain, \emph{thanks to the shipped temperature}.
-\item Isotonic regression overfits with about 840 calibration questions.
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\textbf{ECE by exam (shipped):}\\[2pt]
-UPSC \textbf{4.2\%} \quad JEE Main \textbf{8.9\%} \quad JEE Adv.\ \alert{\textbf{15.2\%}}\\[3pt]
-\small The model is most overconfident exactly where it is least accurate.
-\end{column}
-\end{columns}
-\end{frame}
-
-\begin{frame}{E3: Marks under the real schemes (RQ3)}
-\centering
-\begin{tabular}{lrrrrr}
-\toprule
-Exam & Max & Attempt all & Rule $\conf>\tau$ & Fitted $t^\star$ & Oracle \\
-\midrule
-JEE Advanced & 141 & 25.0 & 25.0 & 1.0 & 54 \\
-JEE Main & 1180 & 345.0 & 345.0 & 347.0 & 512 \\
-UPSC GS-I & 998 & 379.3 & 379.3 & 374.0 & 534 \\
-\bottomrule
-\end{tabular}
-
-\vspace{10pt}
-\begin{itemize}
-\item The rule $\conf > \tau$ \textbf{never skips}: the minimum top probability is $0.27 > \tau$. This is exactly the key result.
-\item A threshold \textbf{learnt on the calibration half} does not transfer: $+2$, $-5.3$ and $-24$ marks, all within noise (paired bootstrap).
-\item UPSC at 38\% of maximum is about \textbf{76/200} on a full GS-I paper.
-\end{itemize}
-\end{frame}
-
-\begin{frame}{E3: Marks as a function of the threshold}
-\centering
-\includegraphics[width=\textwidth]{F3_threshold_sweep.pdf}
-
-\vspace{4pt}
-\small Flat up to $\tau$ (nothing is skipped), then mostly \textbf{decreasing}: even the least confident questions are right more often than the break-even rate. In hindsight the best threshold is $0$ for UPSC and JEE Advanced.
-\end{frame}
-
-\begin{frame}{Why can't we reach the oracle?}
+\begin{frame}{Did it memorise old papers?}
 \begin{columns}[c]
-\begin{column}{0.5\textwidth}
-\includegraphics[width=\textwidth]{F4_risk_coverage.pdf}
+\begin{column}{0.48\textwidth}
+\centering
+\begin{tabular}{lc}
+\toprule
+UPSC papers & Right \\
+\midrule
+2017--2024 (older) & 52\% \\
+2025--2026 (newest) & 46\% \\
+\bottomrule
+\end{tabular}
 \end{column}
 \begin{column}{0.48\textwidth}
 \begin{itemize}
-\item Confidence carries real signal: error among the top 20\% most confident is
-\begin{itemize}
-\item UPSC \textbf{12.1\%} (vs 46.5\% overall)
-\item JEE Main \textbf{22.0\%} (vs 56.6\%)
-\end{itemize}
-\item But right and wrong answers overlap heavily in confidence: calibrated $\neq$ \emph{sharp}.
-\item On JEE Advanced confidence carries no signal.
+\item A bit lower on the newest papers, but the difference is within the margin of error.
+\item It was also \textbf{less confident} on the new papers, which is the honest reaction.
 \end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
-\begin{frame}{E4: Harsher penalties, where abstention pays}
+\begin{frame}{2. Is it honest?}
 \centering
-\includegraphics[width=\textwidth]{F7_penalty_sweep.pdf}
+\includegraphics[width=0.95\textwidth]{F1_reliability.pdf}
 
-\vspace{2pt}
-\small Reward fixed at $a=1$, penalty $r$ varied; the rule uses $\tau(r) = r/(1+r)$. The curves coincide up to $r = 1/3$, as the key result says, then the rule pulls away.
+\vspace{4pt}
+\small Each bar: questions where the AI was about that sure. Bar height: how often it was actually right.\\
+\textbf{On the dashed line = honest.} Below the line = \textbf{overconfident}.
 \end{frame}
 
-\begin{frame}{E4: The value of calibrated probabilities at $+1/-1$}
+\begin{frame}{2. Is it honest? In numbers}
 \centering
-\begin{tabular}{lrrr}
+\begin{tabular}{lc}
 \toprule
-Expected marks / question ($r=1$) & JEE Adv. & JEE Main & UPSC \\
+& How far off, on average \\
 \midrule
-Attempt all & $-0.234$ & $-0.132$ & $+0.070$ \\
-Skip if $\conf < 0.5$ (shipped) & $-0.106$ & $\mathbf{+0.085}$ & $\mathbf{+0.174}$ \\
-Gain, 95\% CI & $[-0.11, +0.36]$ & $[+0.13, +0.30]$ & $[+0.04, +0.16]$ \\
-Questions attempted & 11/47 & 107/295 & 261/499 \\
+Raw AI output, untuned & \bad{24 percentage points} \\
+AI as released (with its built-in tuning) & \good{5 percentage points} \\
+Re-tuned on our exam questions & \good{4 percentage points} \\
 \bottomrule
 \end{tabular}
 
 \vspace{12pt}
-\begin{columns}[T]
-\begin{column}{0.32\textwidth}\centering{\fontsize{24}{28}\selectfont\bfseries\color{cblue}$+0.22$}\\ \small JEE Main gain per question:\\ a loss becomes a profit\end{column}
-\begin{column}{0.32\textwidth}\centering{\fontsize{24}{28}\selectfont\bfseries\color{caqua}$2.5\times$}\\ \small UPSC score per question\end{column}
-\begin{column}{0.32\textwidth}\centering{\fontsize{24}{28}\selectfont\bfseries\color{corange}$r=1.5$}\\ \small gains significant on all 3 exams\end{column}
-\end{columns}
+\begin{itemize}
+\item As released, the AI is \textbf{mostly honest} on Indian exam questions.
+\item But honesty varies by exam: off by 4 points on UPSC, 9 on JEE Main, \alert{15 on JEE Advanced}. It is most overconfident where it is weakest.
+\end{itemize}
 \end{frame}
 
-\begin{frame}{E5: Conformal answer sets (RQ4)}
-\begin{columns}[c]
-\begin{column}{0.4\textwidth}
+\begin{frame}{3. Should it skip? Under the real marking}
 \centering
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-$\alpha=0.10$ & Coverage & Avg.\ size \\
+Marks on test questions & Answer all & Skip when unsure & Perfect\textsuperscript{*} \\
 \midrule
-JEE Adv. & 91.5\% & 3.60 \\
-JEE Main & 92.2\% & 3.04 \\
-UPSC & 90.4\% & \textbf{2.71} \\
+JEE Advanced (out of 141) & 25 & 25 & 54 \\
+JEE Main (out of 1{,}180) & 345 & 345 & 512 \\
+UPSC Prelims (out of 998) & 379 & 379 & 534 \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+{\footnotesize \textsuperscript{*}Imaginary: skips exactly the questions the AI gets wrong. No real rule can know that.}
+
+\vspace{10pt}
+\keybox{Exactly as predicted: the skip rule \textbf{never skipped a single question}. Its least confident answer was still 27\% sure, above every threshold.}
+\end{frame}
+
+\begin{frame}{What if it skipped more?}
+\centering
+\includegraphics[width=\textwidth]{F3_threshold_sweep.pdf}
+
+\vspace{4pt}
+\small Moving right = skipping more questions. Marks stay flat, then mostly \textbf{fall}. Even the AI's least confident answers are right often enough to be worth answering.
+\end{frame}
+
+\begin{frame}{What if the penalty were harsher?}
+\centering
+\includegraphics[width=\textwidth]{F7_penalty_sweep.pdf}
+
+\vspace{2pt}
+\small Moving right = bigger penalty for a wrong answer. Dashed line: answer everything. Coloured lines: skip when unsure.\\
+They are identical at the real exam penalties. Once the penalty is more than a third of the reward, skipping starts to win.
+\end{frame}
+
+\begin{frame}{With +1 right and $-1$ wrong}
+Now the skip threshold is \textbf{50\%}: answer only when more likely right than wrong.
+
+\vspace{12pt}
+\centering
+\bignum{cblue}{Loss $\to$ gain}{JEE Main: answering everything \textbf{loses} marks. Skipping when unsure \textbf{gains} marks.}
+\hfill
+\bignum{caqua}{2.5$\times$}{UPSC: score per question goes up two and a half times.}
+\hfill
+\bignum{corange}{$\sim$ 1 in 3}{JEE Main questions answered. The rest are left blank.}
+
+\vspace{14pt}
+\raggedright
+\keybox{Honest percentages are \textbf{very valuable when penalties are harsh}, and worth nothing extra under the real JEE and UPSC marking.}
+\end{frame}
+
+\begin{frame}{4. A shortlist instead of one answer}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item The AI lists every option it can't rule out.
+\item The lists are built so they contain the right answer \textbf{9 times out of 10}.
+\item \textbf{It worked}: 90--92\% on every exam.
+\item 1 option on the list = ``I'm sure''. All 4 = ``I don't know''.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\begin{tabular}{lc}
+\toprule
+Exam & Average list length \\
+\midrule
+UPSC Prelims & \textbf{2.7} of 4 \\
+JEE Main & 3.0 of 4 \\
+JEE Advanced & 3.6 of 4 \\
 \bottomrule
 \end{tabular}
 
 \vspace{6pt}
-\small At $\alpha = 0.05$: coverage 95.4--95.9\%.
-\end{column}
-\begin{column}{0.58\textwidth}
-\begin{itemize}
-\item The \textbf{guarantee holds} on every exam.
-\item The sets are useful only on UPSC: 82/499 single-option sets.
-\item JEE Advanced: \alert{74\%} of sets are all four options.
-\item Refitting $T$ barely changes set size: smaller sets need \textbf{sharper}, not just better-calibrated, probabilities.
-\end{itemize}
+\small Useful on UPSC. On JEE Advanced, 3 in 4 lists contain all four options: the AI honestly can't narrow it down.
 \end{column}
 \end{columns}
-\end{frame}
-
-\begin{frame}{E5: How big are the sets?}
-\centering
-\includegraphics[width=\textwidth]{F5_set_sizes.pdf}
-
-\vspace{6pt}
-\small Share of test questions by prediction-set size at $\alpha = 0.10$. UPSC has many 1- and 2-option sets; on JEE Advanced the model mostly cannot narrow the options at all.
 \end{frame}
 
 \begin{frame}{Confident mistakes}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-\begin{block}{UPSC 2026: shipped $p = 0.90$, wrong}
-A bond whose proceeds finance a combination of environmental \emph{and} social projects is called:
+\begin{block}{UPSC 2026: 90\% sure, wrong}
+A bond funding environmental \emph{and} social projects is a:
 \begin{itemize}
-\item[] (A) Green Bond \hfill \alert{0.90}
-\item[] (B) Social Bond \hfill 0.03
-\item[] (C) Sustainability Bond \hfill 0.06\ \checkmark
-\item[] (D) Sovereign Bond \hfill 0.02
+\item[] (A) Green Bond \hfill \alert{90\%}
+\item[] (B) Social Bond \hfill 3\%
+\item[] (C) Sustainability Bond \hfill 6\%\ \checkmark
+\item[] (D) Sovereign Bond \hfill 2\%
 \end{itemize}
 \end{block}
 \end{column}
 \begin{column}{0.48\textwidth}
-\begin{block}{JEE Main 2022: shipped $p = 0.79$, wrong}
-Which of the following is \textbf{not} an example of a condensation polymer?
+\begin{block}{JEE Main 2022: 79\% sure, wrong}
+Which is \textbf{not} a condensation polymer?
 \begin{itemize}
-\item[] (A) Nylon 6,6 \hfill 0.07
-\item[] (B) Dacron \hfill 0.04
-\item[] (C) Buna-N \hfill 0.10\ \checkmark
-\item[] (D) Silicone \hfill \alert{0.79}
+\item[] (A) Nylon 6,6 \hfill 7\%
+\item[] (B) Dacron \hfill 4\%
+\item[] (C) Buna-N \hfill 10\%\ \checkmark
+\item[] (D) Silicone \hfill \alert{79\%}
 \end{itemize}
 \end{block}
 \end{column}
 \end{columns}
 \vspace{6pt}
-\small Patterns: \textbf{near-synonym options} and \textbf{``which is not''} questions, where surface association beats the logical requirement.
+\small It gets fooled by \textbf{look-alike options} and by \textbf{``which is NOT''} questions. ``Mostly honest'' still means some confident mistakes.
 \end{frame}
 
 % =====================================================================
 \section{Conclusion}
 
-\begin{frame}{Answers to the research questions}
-\begin{description}[RQ1]
-\item[\textbf{RQ1}] 49\% accuracy (UPSC 54\%, JEE Main 43\%, JEE Adv.\ 38\%); maths near chance.
-\item[\textbf{RQ2}] Well calibrated with the shipped temperature (ECE 4.8\%) vs 24.4\% raw; overconfident on JEE. One refitted temperature helps a little; isotonic overfits.
-\item[\textbf{RQ3}] Real schemes: theory and data agree, so \textbf{always attempt}. Harsh schemes ($r \ge 1$): calibrated probabilities are worth a lot.
-\item[\textbf{RQ4}] Conformal coverage guaranteed and achieved; sets are informative only on UPSC.
-\end{description}
+\begin{frame}{What we learned}
+\begin{enumerate}
+\setlength\itemsep{6pt}
+\item \textbf{How good?} About half right; good at facts, near random on maths.
+\item \textbf{Honest?} Mostly: off by about 5 points as released, more on JEE Advanced.
+\item \textbf{Skip?} Not under real JEE and UPSC marking: the theory says always answer, and the data agree. Under harsher marking, skipping using its percentages pays off a lot.
+\item \textbf{Shortlist?} Works as promised, but short lists only on UPSC.
+\end{enumerate}
 \vspace{6pt}
-\keybox{\textbf{Main takeaway.} Before building an abstention rule, check $r = b/a$ against $1/(K-1)$. If $r \le 1/(K-1)$, the right calibrated policy is to answer everything. Calibration earns marks only when the penalty is harsh.}
+\keybox{\textbf{Takeaway.} On JEE and UPSC, the penalty is too small for skipping to help an honest guesser. Honesty starts to earn marks only when wrong answers cost more.}
 \end{frame}
 
-\begin{frame}{Limitations and future work}
+\begin{frame}{Limitations and next steps}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
 \textbf{Limitations}
 \begin{itemize}
-\item one model, one prompt wording
-\item three exams, text only (no NEET, GATE or SSC; figures removed)
-\item small JEE Advanced sample (47 test questions)
-\item community data sources; keys spot-checked, not fully audited
+\item one AI model, one way of asking
+\item three exams, text only (no NEET, no diagrams)
+\item few JEE Advanced questions (47 in the test)
 \item English only
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
-\textbf{Future work}
+\textbf{Next steps}
 \begin{itemize}
-\item compare several decision models and an LLM baseline
-\item NEET, GATE and SSC from official papers
-\item Hindi vs English calibration (MILU, bilingual papers)
-\item per-exam temperature scaling
-\item multi-correct and partial-marking questions
+\item compare several AI models, including chatbots
+\item add NEET, GATE and SSC
+\item test Hindi versions of the same questions
+\item questions with more than one correct answer
 \end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
+\begin{frame}{Try it yourself}
+\centering
+\vspace{6pt}
+{\large A live demo: type any four-option question and see the AI's percentages,\\ its verdict (answer or skip), and a plain-English explanation.}
+
+\vspace{16pt}
+{\color{cblue}\large\url{https://shivaquestlab--decider-exam-demo-web.us-east.modal.run}}
+
+\vspace{14pt}
+Code, data and results: {\color{cblue}\url{https://github.com/Autobot37/gaurav-thesis}}
+\end{frame}
+
 \begin{frame}[standout]
 Thank you\\[8pt]
 {\normalsize Questions?}
-\end{frame}
-
-\appendix
-\begin{frame}{Backup: fitted thresholds do not transfer}
-\centering
-\small
-\begin{tabular}{llrrcr}
-\toprule
-Exam & Probabilities & $t^\star$ (calib.) & Gain vs.\ all & 95\% CI & Best $t$ on test \\
-\midrule
-JEE Advanced & Shipped & 0.540 & $-24.0$ & $[-48.0, +0.0]$ & 0.000 \\
-JEE Main & Shipped & 0.320 & $+2.0$ & $[-14.0, +16.0]$ & 0.335 \\
-UPSC GS-I & Shipped & 0.325 & $-5.3$ & $[-17.3, +5.3]$ & 0.000 \\
-\bottomrule
-\end{tabular}
-
-\vspace{10pt}
-\includegraphics[width=0.62\textwidth]{F6_upsc_years.pdf}
 \end{frame}
 
 \end{document}
